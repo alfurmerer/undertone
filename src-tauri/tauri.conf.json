@@ -25,7 +25,8 @@
       "minSdkVersion": 26
     },
     "iOS": {
-      "minimumSystemVersion": "16.4"
+      "minimumSystemVersion": "16.4",
+      "frameworks": ["AVFoundation", "AudioToolbox", "MediaPlayer"]
     },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
