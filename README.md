@@ -90,15 +90,16 @@ total while a window is open.
 
 | Situation | Undertone | With web view | Processor, of one core |
 | --- | --- | --- | --- |
-| Window open, paused | 10 MB | 127 MB | under 1% |
-| Playing, plain background | 13 MB | 135 MB | 3% |
-| Playing, cosmos or snow | 13 MB | 140 MB | 8% |
-| Playing, black hole | 13 MB | 138 MB | 14% |
-| Playing, visualizer over the full page | 13 MB | 159 MB | 13 to 43% |
-| Playing in the notification area | 13 MB | 13 MB | under 1% |
+| Liquid Glass, paused | 15 MB | 165 MB | 4% |
+| Liquid Glass, playing | 16 MB | 196 MB | 17% |
+| Liquid Glass, visualizer page | 15 MB | 189 MB | 46% |
+| Classic, playing | 16 MB | 201 MB | 2% |
+| Floating Islands, playing | 14 MB | 176 MB | 2% |
+| Floating Islands, hidden with the key | 14 MB | 176 MB | under 1% |
+| Playing in the notification area | 15 MB | 15 MB | under 1% |
 
 Moving backgrounds also use the graphics chip. They pause when the window is out
-of sight. The Windows installer is 7 MB, the Android package 40 MB.
+of sight. The Windows installer is 8 MB, the Android package 39 MB.
 
 The first picture appears about 0.6 seconds after starting. With 100,000 songs,
 searching or opening a sorted list takes 3 to 25 milliseconds. Far down a list
