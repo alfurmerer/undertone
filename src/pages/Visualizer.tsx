@@ -9,6 +9,7 @@ import { PageTitle } from "@/components/page";
 import { t } from "@/i18n";
 import { usePlayer } from "@/stores/player";
 import { isMobile, patchAppearance, useSettings } from "@/stores/settings";
+import { useUi } from "@/stores/ui";
 import { VISUALIZERS } from "@/themes/appearance";
 import { useStills } from "@/visualizers/stills";
 import { Visualizer } from "@/visualizers/Visualizer";
@@ -21,7 +22,9 @@ export default function VisualizerPage() {
   const pictures = useStills(STYLES);
   const moving = usePlayer((s) => s.moving);
   const embedded = usePlayer((s) => s.embed !== null);
-  const [full, setFull] = useState(false);
+  const full = useUi((s) => s.stage);
+  const setFull = (stage: boolean) => useUi.setState({ stage });
+  useEffect(() => () => setFull(false), []);
   const hint = motion === "off"
     ? t("Animation is turned off in Settings, under Appearance.")
     : embedded ? t("YouTube's own player keeps its sound to itself, so there is nothing to draw.")

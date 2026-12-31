@@ -40,6 +40,8 @@ interface State {
   dialog: Dialog | null;
   queueOpen: boolean;
   nowPlaying: boolean;
+  /** The visualizer over the whole screen. */
+  stage: boolean;
   fullscreen: boolean;
   scan: { done: number; total: number } | null;
   dropping: boolean;
@@ -50,7 +52,7 @@ export const useUi = create<State>(() => ({
   menu: null,
   dialog: null,
   queueOpen: false,
-  nowPlaying: false,
+  nowPlaying: false, stage: false,
   fullscreen: false,
   scan: null,
   dropping: false,

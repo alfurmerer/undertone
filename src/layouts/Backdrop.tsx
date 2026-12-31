@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/base";
+import { usePhone } from "@/hooks/usePhone";
 import { coverUrl } from "@/services/format";
 import { usePlayer } from "@/stores/player";
 import { useSettings } from "@/stores/settings";
@@ -117,7 +118,9 @@ export function Backdrop() {
   const a = useSettings((s) => s.appearance);
   const covered = a.windowMaterial === "none";
   // Glass panes dim what is behind them, so the picture itself can stay clear.
-  const glass = a.interface === "glass" && a.transparency;
+  // On phones the pages lie on the picture directly.
+  const phone = usePhone();
+  const glass = a.interface === "glass" && a.transparency && !phone;
   const moving = a.effects.backgroundMotion && a.motion !== "off";
   const kind = a.background;
   return (
@@ -130,7 +133,7 @@ export function Backdrop() {
         {kind === "reactive" && <div className="absolute inset-0 opacity-80"><ReactiveBackdrop style={a.backgroundVisualizer} /></div>}
       </div>
       {/* Keeps text readable whatever the picture looks like. */}
-      {kind !== "plain" && <div className={cx("absolute inset-0", !covered || glass ? "bg-base/15" : kind === "scene" ? "bg-base/40" : "bg-base/45")} />}
+      {kind !== "plain" && <div className={cx("absolute inset-0", !covered || glass ? "bg-base/15" : kind === "scene" ? (phone && a.interface === "glass" ? "bg-base/60" : "bg-base/40") : "bg-base/45")} />}
     </div>
   );
 }

@@ -28,9 +28,10 @@ export function initPhone(): void {
     window.addEventListener("insets", applyInsets);
   }
   window.undertoneBack = () => {
-    const { menu, dialog, queueOpen, nowPlaying } = useUi.getState();
+    const { menu, dialog, stage, queueOpen, nowPlaying } = useUi.getState();
     if (menu) closeMenu();
     else if (dialog) closeDialog();
+    else if (stage) useUi.setState({ stage: false });
     else if (queueOpen) useUi.setState({ queueOpen: false });
     else if (nowPlaying) useUi.setState({ nowPlaying: false });
     else if (useNav.getState().index > 0) back();
