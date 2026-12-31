@@ -14,6 +14,9 @@ pub enum Locator {
     Hls { url: String, headers: Vec<(String, String)> },
     /// An endless stream, such as a radio station.
     Live { url: String },
+    /// A stream in the user's own network, at an address they typed. No other
+    /// kind is ever opened there.
+    Own { url: String, live: bool },
 }
 
 /// Unblocks a pending read so a voice can be dropped without waiting for the

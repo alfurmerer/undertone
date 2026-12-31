@@ -63,6 +63,9 @@ impl Error {
 
 impl From<reqwest::Error> for Error {
     fn from(e: reqwest::Error) -> Self {
+        if crate::net::was_refused(&e) {
+            return crate::net::refused();
+        }
         // The URL may hold an API key, so it is dropped before the message is kept.
         let e = e.without_url();
         let message = if e.is_timeout() {

@@ -41,7 +41,7 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "str
 quick-xml = "0.43"
 
 # Plumbing
-tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "fs", "io-util", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "fs", "io-util", "net", "macros"] }
 tokio-util = "0.7"
 futures-util = "0.3"
 bytes = "1"
@@ -57,6 +57,7 @@ parking_lot = "0.12"
 crossbeam-channel = "0.5"
 fastrand = "2"
 tempfile = "3"
+getrandom = "0.4"
 url = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

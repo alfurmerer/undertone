@@ -23,7 +23,7 @@ use crate::recommend::Recommender;
 use crate::search::SearchEngine;
 use crate::settings::{Settings, SettingsStore};
 use crate::similar::Similar;
-use crate::system::art_protocol::ensure_cached;
+use crate::system::art_protocol::{self, ensure_cached};
 use crate::system::filesystem::AppPaths;
 use crate::system::media_controls::{Command, SystemMedia};
 #[cfg(mobile)]
@@ -64,6 +64,8 @@ pub struct App {
     pub downloads: Arc<DownloadManager>,
     pub lookup: Arc<MetadataLookup>,
     pub artwork: Arc<ArtworkCache>,
+    /// What the addresses of covers have to carry.
+    pub art_key: String,
     pub analyzer: Arc<Analyzer>,
     /// Limits how many covers are fetched at once.
     pub fetching: Semaphore,
@@ -109,6 +111,7 @@ impl App {
             phone::prepare_audio();
         }
         let registry = Arc::new(Registry::new(db.clone(), net.clone()));
+        let art_key = art_protocol::key(&db)?;
         let artwork = Arc::new(ArtworkCache::new(paths.artwork.clone()));
         let lookup = Arc::new(MetadataLookup::new(net.clone()));
 
@@ -176,6 +179,7 @@ impl App {
             downloads,
             lookup,
             artwork,
+            art_key,
             analyzer,
             fetching: Semaphore::new(6),
             runtime,

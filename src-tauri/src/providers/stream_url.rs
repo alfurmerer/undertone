@@ -5,8 +5,8 @@ use super::http::Api;
 use super::traits::*;
 use crate::audio::source::Locator;
 use crate::error::{Error, Result};
-use crate::net::read_limited;
 use crate::model::{Availability, STREAM, Track};
+use crate::net::{Reach, read_limited};
 use async_trait::async_trait;
 use reqwest::header;
 use url::Url;
@@ -40,15 +40,19 @@ fn first_address(text: &str) -> Option<String> {
 }
 
 impl StreamUrl {
-    /// Checks that an address leads to audio and describes it.
-    pub async fn probe(&self, address: &str, name: &str) -> Result<Track> {
+    /// Checks that an address leads to audio and describes it, and says whether
+    /// it is in the user's own network.
+    pub async fn probe(&self, address: &str, name: &str) -> Result<(Track, Reach)> {
         let invalid = || Error::Invalid("That is not a web address. It should start with http:// or https://.".into());
         let mut url = Url::parse(address.trim()).map_err(|_| invalid())?;
+        // What was typed decides. A list on the web does not get to point into
+        // the user's network.
+        let reach = self.api.net.reach_of(&url).await?;
         for _ in 0..3 {
             if !matches!(url.scheme(), "http" | "https") {
                 return Err(invalid());
             }
-            let response = self.api.net.get(url.as_str())?.send().await?.error_for_status()?;
+            let response = self.api.net.get_within(reach, url.as_str())?.send().await?.error_for_status()?;
             let kind = response
                 .headers()
                 .get(header::CONTENT_TYPE)
@@ -80,7 +84,7 @@ impl StreamUrl {
                 .find(|s| !s.is_empty())
                 .unwrap_or("Stream")
                 .to_owned();
-            return Ok(Track {
+            let track = Track {
                 provider: STREAM.into(),
                 provider_ref: url.into(),
                 title,
@@ -95,7 +99,8 @@ impl StreamUrl {
                 .into(),
                 availability: if is_file { Availability::Full } else { Availability::Live },
                 ..Default::default()
-            });
+            };
+            return Ok((track, reach));
         }
         Err(Error::Invalid("That address only leads to more playlists.".into()))
     }

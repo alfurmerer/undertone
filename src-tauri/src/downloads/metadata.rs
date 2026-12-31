@@ -162,7 +162,7 @@ impl MetadataLookup {
 
     /// Downloads a picture; `None` when there is none.
     pub async fn picture(&self, url: &str) -> Result<Option<Vec<u8>>> {
-        let response = self.net.get_public(url)?.send().await?;
+        let response = self.net.get(url)?.send().await?;
         if response.status().as_u16() == 404 {
             return Ok(None);
         }

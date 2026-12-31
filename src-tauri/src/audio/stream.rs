@@ -6,7 +6,7 @@
 
 use super::source::{Cancel, Locator, OpenSource, SourceOpener};
 use crate::error::{Error, Result};
-use crate::net::{Net, content_start};
+use crate::net::{Net, Reach, content_start};
 use futures_util::StreamExt;
 use parking_lot::{Condvar, Mutex};
 use reqwest::{Response, StatusCode, header};
@@ -53,9 +53,11 @@ impl SourceOpener for DefaultOpener {
                 let hint = path.extension().and_then(|e| e.to_str()).map(str::to_owned);
                 Ok(OpenSource { media: Box::new(file), hint, cancel: Arc::new(|| {}) })
             }
-            Locator::Http { url, headers } => self.open_file(url, headers),
+            Locator::Http { url, headers } => self.open_file(url, headers, Reach::Internet),
             Locator::Hls { url, headers } => super::hls::open(&self.net, &self.runtime, &self.temp_dir, url, headers),
-            Locator::Live { url } => self.open_live(url),
+            Locator::Live { url } => self.open_live(url, Reach::Internet),
+            Locator::Own { url, live: true } => self.open_live(url, Reach::OwnNetwork),
+            Locator::Own { url, live: false } => self.open_file(url, &[], Reach::OwnNetwork),
         }
     }
 }
@@ -120,13 +122,13 @@ impl Drop for HttpFile {
 }
 
 impl DefaultOpener {
-    fn open_file(&self, url: &str, headers: &[(String, String)]) -> Result<OpenSource> {
-        let fetch = Fetch { net: self.net.clone(), url: url.to_owned(), headers: headers.to_vec() };
+    fn open_file(&self, url: &str, headers: &[(String, String)], reach: Reach) -> Result<OpenSource> {
+        let fetch = Fetch { net: self.net.clone(), reach, url: url.to_owned(), headers: headers.to_vec() };
         let response = self.runtime.block_on(fetch.request(0))?;
         let hint = hint_for(&response);
         let Some(len) = total_length(&response).filter(|&n| n <= MAX_FILE) else {
             // No length: play it as it arrives, without seeking.
-            return self.wrap_live(response, hint, url.to_owned(), false);
+            return self.wrap_live(response, hint, url.to_owned(), reach, false);
         };
 
         let shared = Arc::new(Shared {
@@ -161,13 +163,14 @@ fn total_length(response: &Response) -> Option<u64> {
 
 struct Fetch {
     net: Arc<Net>,
+    reach: Reach,
     url: String,
     headers: Vec<(String, String)>,
 }
 
 impl Fetch {
     async fn request(&self, from: u64) -> Result<Response> {
-        let mut request = self.net.get(&self.url)?.header(header::RANGE, format!("bytes={from}-"));
+        let mut request = self.net.get_within(self.reach, &self.url)?.header(header::RANGE, format!("bytes={from}-"));
         for (name, value) in &self.headers {
             request = request.header(name, value);
         }
@@ -368,12 +371,12 @@ impl Drop for LiveStream {
 }
 
 impl DefaultOpener {
-    fn open_live(&self, url: &str) -> Result<OpenSource> {
-        let request = self.net.get(url)?;
+    fn open_live(&self, url: &str, reach: Reach) -> Result<OpenSource> {
+        let request = self.net.get_within(reach, url)?;
         let response =
             self.runtime.block_on(async { Ok::<_, Error>(request.send().await?.error_for_status()?) })?;
         let hint = hint_for(&response);
-        self.wrap_live(response, hint, url.to_owned(), true)
+        self.wrap_live(response, hint, url.to_owned(), reach, true)
     }
 
     fn wrap_live(
@@ -381,6 +384,7 @@ impl DefaultOpener {
         response: Response,
         hint: Option<String>,
         url: String,
+        reach: Reach,
         reconnect: bool,
     ) -> Result<OpenSource> {
         let (tx, rx) = crossbeam_channel::bounded::<io::Result<bytes::Bytes>>(64);
@@ -412,7 +416,7 @@ impl DefaultOpener {
                             return;
                         }
                         tokio::time::sleep(Duration::from_millis(300 << retries)).await;
-                        if let Ok(request) = net.get(&url)
+                        if let Ok(request) = net.get_within(reach, &url)
                             && let Ok(r) = request.send().await
                             && r.status().is_success()
                         {
@@ -516,7 +520,11 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let opener = DefaultOpener::new(Arc::new(Net::default()), runtime.handle().clone(), dir.path().into());
-        let source = opener.open(&Locator::Http { url: url.into(), headers: Vec::new() }).unwrap();
+        // Any other kind may not reach a server on this computer.
+        assert!(opener.open(&Locator::Http { url: url.into(), headers: Vec::new() }).is_err());
+        assert!(opener.open(&Locator::Hls { url: url.into(), headers: Vec::new() }).is_err());
+        assert!(opener.open(&Locator::Live { url: url.into() }).is_err());
+        let source = opener.open(&Locator::Own { url: url.into(), live: false }).unwrap();
         (runtime, dir, source)
     }
 

@@ -5446,6 +5446,7 @@ dependencies = [
  "crossbeam-channel",
  "fastrand",
  "futures-util",
+ "getrandom 0.4.4",
  "hound",
  "image",
  "keyring",

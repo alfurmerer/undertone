@@ -83,16 +83,25 @@ itself.
 
 ## What comes from outside is not trusted
 
-- `net.rs` holds one client with limits: at most eight redirects, never from the
-  web into the local network, and a largest size for every kind of answer.
-- Only an address the user typed as a stream may be on the local network.
+- Every request goes through `net.rs`, with at most eight redirects and a largest
+  size for every kind of answer. It never leads into the user's own network. That
+  is checked while a name is looked up, so a harmless name that belongs to a
+  router is refused as well, also behind a redirect or inside an HLS playlist.
+- Only a stream the user typed may be in their own network. It is remembered as
+  such and opened as `Locator::Own`. Addresses in imported playlist files are not
+  typed, so they only reach the internet.
 - Files are read by `read_safely`, which turns a crash in a tag parser into a
   skipped file. Covers have a largest size in pixels and in bytes.
 - Names from the web lose everything a file name may not hold before a download
   uses them. `reveal_file` only opens folders the app knows.
+- `art://` only answers addresses with this installation's key. The app's own
+  pages are told it; a frame of another website cannot learn it.
 - The windows show nothing but the app's own pages, under a strict content
   security policy. The one frame it lets in is YouTube's player, which is spoken
-  to by messages only: YouTube's own script would run with the app's rights.
+  to by messages only: YouTube's own script would run with the app's rights. Android
+  web views from before 2020 cannot tell the frame from the app, so YouTube does
+  not play there.
+- GitHub builds with actions pinned to exact commits.
 
 ## Interface
 

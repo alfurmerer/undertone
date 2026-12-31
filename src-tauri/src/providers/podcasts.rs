@@ -178,7 +178,7 @@ impl Provider for Podcasts {
     }
 
     async fn collection(&self, c: &Collection) -> Result<CollectionDetail> {
-        let response = self.api.net.get_public(&c.provider_ref)?.send().await?.error_for_status()?;
+        let response = self.api.net.get(&c.provider_ref)?.send().await?.error_for_status()?;
         let bytes = read_limited(response, MAX_FEED_BYTES).await?;
         let xml = String::from_utf8_lossy(&bytes).into_owned();
         let feed = tokio::task::spawn_blocking(move || parse_feed(&xml)).await??;

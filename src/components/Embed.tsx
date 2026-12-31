@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { t } from "@/i18n";
 import { api } from "@/services/api";
+import { mayFrame } from "@/services/phone";
 import type { Embed, EmbedReport } from "@/services/types";
 import { readNews, YouTubeLine, youTubeAddress, youTubeProblem } from "@/services/youtube";
 import { positionOf, usePlayer } from "@/stores/player";
@@ -38,7 +39,16 @@ export function EmbedSlot({ className, level = 21 }: { className?: string; level
 export function EmbedLayer() {
   const embed = usePlayer((s) => s.embed);
   useStage();
-  return embed?.provider === "youtube" ? <YouTubePlayer key={embed.id} embed={embed} /> : null;
+  if (embed?.provider !== "youtube") return null;
+  return mayFrame() ? <YouTubePlayer key={embed.id} embed={embed} /> : <NoPlayer key={embed.id} id={embed.id} />;
+}
+
+/** On a phone where a website in a frame could pose as the app. */
+function NoPlayer({ id }: { id: number }) {
+  useEffect(() => {
+    void api.embedReport(id, { type: "failed", message: t("This phone's Android System WebView is too old to show YouTube safely. Update it in the Play Store.") });
+  }, [id]);
+  return null;
 }
 
 /** Tells the player whether this window can be seen. */

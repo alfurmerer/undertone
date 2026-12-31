@@ -308,7 +308,7 @@ impl DownloadManager {
 
     async fn attempt(&self, id: i64, option: &DownloadOption, path: &Path, etag: &mut Option<String>) -> Result<()> {
         let mut have = file_len(path).await;
-        let mut request = self.net.get_public(&option.url)?;
+        let mut request = self.net.get(&option.url)?;
         if have > 0 {
             request = request.header(header::RANGE, format!("bytes={have}-"));
             if let Some(tag) = etag.as_deref() {

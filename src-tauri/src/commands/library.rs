@@ -225,16 +225,19 @@ pub async fn lookup_tags(app: AppState<'_>, title: String, artist: String) -> Re
 pub fn reveal_file(app: AppState, path: Option<PathBuf>, id: Option<i64>) -> Result<()> {
     #[cfg(desktop)]
     use tauri_plugin_opener::OpenerExt;
-    let path = match (path, id) {
-        (Some(path), _) => path,
-        (None, Some(id)) => local_file(&app, id)?,
+    let (path, own) = match (path, id) {
+        // Whatever else came along, a path is looked at below.
+        (Some(path), _) => (path, false),
+        (None, Some(id)) => (local_file(&app, id)?, true),
         _ => return Ok(()),
     };
     // The buttons for this only ever name files and folders of the app.
     let ours = [app.paths.data.clone(), app.downloads.directory()];
-    let known = ours.iter().chain(&app.library_dirs()).any(|dir| path.starts_with(dir));
+    // "..\" would lead out of a folder again.
+    let straight = !path.components().any(|part| part == std::path::Component::ParentDir);
+    let known = straight && ours.iter().chain(&app.library_dirs()).any(|dir| path.starts_with(dir));
     let finished = || queue::has_file(&app.db, &path);
-    if !known && id.is_none() && !finished()? {
+    if !own && !known && !finished()? {
         return Err(Error::NotAllowed("Undertone does not manage that folder.".into()));
     }
     if !path.exists() {

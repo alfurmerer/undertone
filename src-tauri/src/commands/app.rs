@@ -24,6 +24,8 @@ pub struct Startup {
     music_dir: Option<PathBuf>,
     /// "windows", "android", "ios" and so on.
     platform: &'static str,
+    /// What the addresses of covers have to carry.
+    art_key: String,
 }
 
 #[command(async)]
@@ -35,6 +37,7 @@ pub fn startup(app: AppState) -> Result<Startup> {
         version: env!("CARGO_PKG_VERSION"),
         music_dir: app.handle.path().audio_dir().ok().filter(|_| cfg!(desktop)),
         platform: std::env::consts::OS,
+        art_key: app.art_key.clone(),
     })
 }
 

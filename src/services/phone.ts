@@ -6,6 +6,8 @@ import { closeDialog, closeMenu, useUi } from "@/stores/ui";
 interface Host {
   /** Room taken by the system bars, the notch and the keyboard: "top,bottom" in CSS pixels. */
   insets(): string;
+  /** Whether a website in a frame can be kept from posing as the app. */
+  tellsFramesApart(): boolean;
 }
 
 declare global {
@@ -15,6 +17,9 @@ declare global {
     undertoneBack?: () => boolean;
   }
 }
+
+/** Whether another website may be shown in a frame. Not on very old Android web views. */
+export const mayFrame = (): boolean => window.UndertonePhone?.tellsFramesApart() ?? true;
 
 function applyInsets(): void {
   const [top, bottom] = (window.UndertonePhone?.insets() ?? "0,0").split(",");

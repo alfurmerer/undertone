@@ -610,6 +610,8 @@ const dictionary: Record<string, string> = {
   "YouTube Terms of Service": "Termini di servizio di YouTube",
   "Google Privacy Policy": "Norme sulla privacy di Google",
   "YouTube player": "Lettore di YouTube",
+  "This phone's Android System WebView is too old to show YouTube safely. Update it in the Play Store.":
+    "Android System WebView di questo telefono è troppo vecchio per mostrare YouTube in sicurezza. Aggiornalo dal Play Store.",
   "It was removed, or its owner only lets it play on YouTube.": "È stato rimosso, o il proprietario permette di vederlo solo su YouTube.",
   "The video was removed or is private.": "Il video è stato rimosso o è privato.",
   "YouTube could not play it here.": "YouTube non riesce a riprodurlo qui.",

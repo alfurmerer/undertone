@@ -4,7 +4,7 @@ vi.mock("@/i18n", () => ({
   t: (text: string, v?: Record<string, unknown>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(v?.[k])),
 }));
 
-import { ago, bytes, coverUrl, duration, longDuration, quality } from "./format";
+import { ago, bytes, coverUrl, duration, longDuration, quality, setArtKey } from "./format";
 import type { Track } from "./types";
 
 const track = (t: Partial<Track>) => t as Track;
@@ -35,7 +35,8 @@ describe("formatting", () => {
   });
 
   it("sends web covers through the cache", () => {
-    expect(coverUrl("https://a.b/c?d=e", "s")).toBe("http://art.localhost/remote?s=s&u=https%3A%2F%2Fa.b%2Fc%3Fd%3De");
-    expect(coverUrl("a0123", "m")).toBe("http://art.localhost/a0123?s=m");
+    setArtKey("0f");
+    expect(coverUrl("https://a.b/c?d=e", "s")).toBe("http://art.localhost/remote?s=s&k=0f&u=https%3A%2F%2Fa.b%2Fc%3Fd%3De");
+    expect(coverUrl("a0123", "m")).toBe("http://art.localhost/a0123?s=m&k=0f");
   });
 });

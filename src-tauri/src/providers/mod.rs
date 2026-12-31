@@ -17,15 +17,17 @@ use crate::audio::source::Locator;
 use crate::error::{Error, Result};
 use crate::library::{Database, state, tracks};
 use crate::model::{STREAM, Track, now_ms};
-use crate::net::Net;
+use crate::net::{Net, Reach};
 use crate::player::StreamResolver;
 use crate::system::secrets;
 use async_trait::async_trait;
 use parking_lot::RwLock;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use traits::{Provider, ProviderInfo};
+
+const OWN_STREAMS: &str = "streams.own_network";
 
 pub struct Registry {
     providers: Vec<Arc<dyn Provider>>,
@@ -176,7 +178,20 @@ impl Registry {
         if let Some(provider) = self.for_link(address) {
             return provider?.open_link(address).await;
         }
-        self.streams.probe(address, name).await
+        let (track, reach) = self.streams.probe(address, name).await?;
+        if reach == Reach::OwnNetwork {
+            let mut own = self.own_streams();
+            if own.insert(track.provider_ref.clone()) {
+                state::set(&self.db, OWN_STREAMS, &own)?;
+            }
+        }
+        Ok(track)
+    }
+
+    /// Streams in the user's own network that they typed themselves. Playlist
+    /// files bring addresses too, and those are not to be trusted with it.
+    fn own_streams(&self) -> BTreeSet<String> {
+        state::get(&self.db, OWN_STREAMS).unwrap_or_default()
     }
 }
 
@@ -194,16 +209,59 @@ impl StreamResolver for Registry {
             }));
         }
         let locator = self.get(&track.provider)?.resolve(track).await?;
-        // Only an address the user typed may lead into their own network.
-        if track.provider != STREAM
-            && let Locator::Http { url, .. } | Locator::Hls { url, .. } | Locator::Live { url } = &locator
-        {
-            self.net.check_public(url)?;
+        if track.provider == STREAM && self.own_streams().contains(&track.provider_ref) {
+            let live = matches!(locator, Locator::Live { .. });
+            return Ok(Locator::Own { url: track.provider_ref.clone(), live });
         }
         Ok(locator)
     }
 
     fn may_embed(&self, track: &Track) -> Result<()> {
         self.may_use(self.get(&track.provider)?.info())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    /// A radio station on this computer, reached twice at most.
+    fn station() -> String {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/radio", server.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for stream in server.incoming().take(2) {
+                let mut stream = stream.unwrap();
+                let _ = stream.read(&mut [0; 2048]);
+                let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nConnection: close\r\n\r\nxx");
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn only_typed_streams_may_be_in_the_own_network() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(Database::open(&dir.path().join("test.db")).unwrap());
+        let net = Arc::new(Net::default());
+        let registry = Registry::new(db, net.clone());
+
+        // As a playlist file would bring it.
+        let url = station();
+        let imported = Track {
+            provider: STREAM.into(),
+            provider_ref: url.clone(),
+            availability: crate::model::Availability::Live,
+            ..Default::default()
+        };
+        let Locator::Live { url: open } = registry.resolve(&imported).await.unwrap() else { panic!("trusted") };
+        assert!(matches!(net.get(&open), Err(Error::NotAllowed(_))));
+
+        let typed = registry.probe_stream(&url, "Mine").await.unwrap();
+        assert_eq!(registry.resolve(&typed).await.unwrap(), Locator::Own { url: url.clone(), live: true });
+        // Another address on the same device is still closed.
+        let other = Track { provider_ref: url.replace("radio", "admin"), ..imported };
+        assert!(matches!(registry.resolve(&other).await.unwrap(), Locator::Live { .. }));
     }
 }

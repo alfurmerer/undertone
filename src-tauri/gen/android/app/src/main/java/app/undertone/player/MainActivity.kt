@@ -8,6 +8,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewFeature
 
 class MainActivity : TauriActivity() {
   private var web: WebView? = null
@@ -50,8 +51,15 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Host(), "UndertonePhone")
   }
 
-  /** The only thing the page may ask of the app directly. */
+  /** The only things the page may ask of the app directly. */
   inner class Host {
     @JavascriptInterface fun insets(): String = insets
+
+    /**
+     * Whether messages to the app say which frame sent them. Web views from
+     * before 2020 take a frame of another website for the app's own page.
+     */
+    @JavascriptInterface fun tellsFramesApart(): Boolean =
+      WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
   }
 }

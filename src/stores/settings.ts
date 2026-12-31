@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { setLanguage, t } from "@/i18n";
 import { api, errorText } from "@/services/api";
+import { setArtKey } from "@/services/format";
 import type { Palette, Preset, Settings, Startup } from "@/services/types";
 import { adopt, type Appearance, DEFAULTS, type Interface, INTERFACES, resolveAppearance, switchTo } from "@/themes/appearance";
 import { applyTheme, isLight, onSystemThemeChange } from "@/themes/apply";
@@ -107,6 +108,7 @@ export function resetAppearance(): void {
 
 export async function initSettings(): Promise<Startup> {
   const startup = await api.startup();
+  setArtKey(startup.artKey);
   await setLanguage(startup.settings.general.language);
   useSettings.setState({
     presets: startup.presets,

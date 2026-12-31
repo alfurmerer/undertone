@@ -72,12 +72,16 @@ export function ago(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString();
 }
 
-/** Address of a cover in one of the three cached sizes. */
 // Only Windows and Android show an app's own addresses as a web server.
 const ART = typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "art://localhost" : "http://art.localhost";
 
+// Covers are only given to who knows this. YouTube's frame does not.
+let artKey = "";
+export const setArtKey = (key: string): void => void (artKey = key);
+
+/** Address of a cover in one of the three cached sizes. */
 export function coverUrl(art: string | null, size: "s" | "m" | "l"): string | null {
   if (!art) return null;
-  if (art.startsWith("https://")) return `${ART}/remote?s=${size}&u=${encodeURIComponent(art)}`;
-  return `${ART}/${art}?s=${size}`;
+  if (art.startsWith("https://")) return `${ART}/remote?s=${size}&k=${artKey}&u=${encodeURIComponent(art)}`;
+  return `${ART}/${art}?s=${size}&k=${artKey}`;
 }

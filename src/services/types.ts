@@ -321,6 +321,7 @@ export interface Startup {
   version: string;
   musicDir: string | null;
   platform: string;
+  artKey: string;
 }
 
 export interface Palette {
