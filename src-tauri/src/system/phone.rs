@@ -2,12 +2,22 @@
 //! the shared music folder, and an audio session that outlives the screen.
 
 use crate::error::{Error, Result};
-use crate::system::is_own_page;
+use crate::system::{is_own_page, open_outside};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 pub fn create_main(handle: &AppHandle) -> Result<()> {
-    WebviewWindowBuilder::new(handle, "main", WebviewUrl::App("index.html".into())).on_navigation(is_own_page).build()?;
+    let outside = handle.clone();
+    WebviewWindowBuilder::new(handle, "main", WebviewUrl::App("index.html".into()))
+        .on_navigation(move |url| {
+            let own = is_own_page(url);
+            // A phone has no second window, so links in YouTube's player end up here.
+            if !own && url.host_str().is_some_and(|h| h == "youtube.com" || h.ends_with(".youtube.com")) {
+                open_outside(&outside, url);
+            }
+            own
+        })
+        .build()?;
     Ok(())
 }
 

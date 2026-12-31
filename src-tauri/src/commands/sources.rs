@@ -66,6 +66,9 @@ pub fn source_list(app: AppState) -> Vec<ProviderStatus> {
 #[command(async)]
 pub fn source_enable(app: AppState, id: String, enabled: bool) -> Result<()> {
     app.registry.set_enabled(&id, enabled)?;
+    if !enabled {
+        app.player.close_embed(Some(&id));
+    }
     app.search.clear();
     Ok(())
 }

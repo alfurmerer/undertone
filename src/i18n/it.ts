@@ -602,8 +602,20 @@ const dictionary: Record<string, string> = {
     "Brani, raccolte e artisti tramite l'API ufficiale. Servono le credenziali di una tua app.",
   "Client secret": "Segreto client",
   "Stream addresses you add yourself.": "Indirizzi di stream aggiunti da te.",
-  "Finds songs and opens them in YouTube Music, as YouTube's terms require. Needs your own API key.":
-    "Trova i brani e li apre in YouTube Music, come chiedono le regole di YouTube. Serve una tua chiave API.",
+  "Plays songs from YouTube and YouTube Music in YouTube's own player, which shows its own ads. Paste a link into the search, or add your own API key to search by name.":
+    "Riproduce i brani di YouTube e YouTube Music nel lettore di YouTube, che mostra la sua pubblicità. Incolla un link nella ricerca, oppure aggiungi una tua chiave API per cercare per nome.",
+  "Searching needs your own key": "Per cercare serve una tua chiave",
+  "Plays in its own player": "Si ascolta nel suo lettore",
+  "Plays in the source's own player, which stays on screen.": "Si ascolta nel lettore della fonte, che resta sullo schermo.",
+  "Video": "Video",
+  "By turning it on you agree to:": "Attivandola accetti:",
+  "YouTube Terms of Service": "Termini di servizio di YouTube",
+  "Google Privacy Policy": "Norme sulla privacy di Google",
+  "YouTube player": "Lettore di YouTube",
+  "It was removed, or its owner only lets it play on YouTube.": "È stato rimosso, o il proprietario permette di vederlo solo su YouTube.",
+  "The video was removed or is private.": "Il video è stato rimosso o è privato.",
+  "YouTube could not play it here.": "YouTube non riesce a riprodurlo qui.",
+  "YouTube did not answer. Check the internet connection.": "YouTube non risponde. Controlla la connessione a Internet.",
   "API key": "Chiave API",
   "Simple": "Semplici",
   "All black": "Tutto nero",
@@ -663,8 +675,8 @@ const dictionary: Record<string, string> = {
     "Dalle classifiche di Apple, da Internet Archive e da Audius, scelti su questo dispositivo.",
   "This version does not look for updates by itself. New ones appear on GitHub.":
     "Questa versione non cerca aggiornamenti da sola. Le novità escono su GitHub.",
-  "Undertone has no account, no ads and no usage tracking. It only contacts what you leave on: when you search, play or download, and for the albums on Home, Recommended and Discover.":
-    "Undertone non ha account, pubblicità né tracciamento. Contatta solo ciò che lasci attivo: quando cerchi, ascolti o scarichi, e per gli album in Home, Consigliati e Scopri.",
+  "Undertone has no account, no ads of its own and no usage tracking. It only contacts what you leave on: when you search, play or download, and for the albums on Home, Recommended and Discover.":
+    "Undertone non ha account, pubblicità propria né tracciamento. Contatta solo ciò che lasci attivo: quando cerchi, ascolti o scarichi, e per gli album in Home, Consigliati e Scopri.",
   "Popular right now": "Popolari adesso",
   "Hip-hop and rap": "Hip-hop e rap",
   "Alternative and indie": "Alternative e indie",

@@ -18,6 +18,8 @@ pub enum Availability {
     Preview,
     /// An endless stream such as a radio station.
     Live,
+    /// Plays here, but only in the source's own player, which has to be seen.
+    Embedded,
     /// Only plays on the provider's own site.
     External,
     Unavailable,
@@ -29,6 +31,7 @@ impl Availability {
             Availability::Full => "full",
             Availability::Preview => "preview",
             Availability::Live => "live",
+            Availability::Embedded => "embedded",
             Availability::External => "external",
             Availability::Unavailable => "unavailable",
         }
@@ -38,6 +41,7 @@ impl Availability {
         match s {
             "preview" => Availability::Preview,
             "live" => Availability::Live,
+            "embedded" => Availability::Embedded,
             "external" => Availability::External,
             "unavailable" => Availability::Unavailable,
             _ => Availability::Full,
@@ -45,7 +49,7 @@ impl Availability {
     }
 
     pub fn is_playable(self) -> bool {
-        matches!(self, Availability::Full | Availability::Preview | Availability::Live)
+        !matches!(self, Availability::External | Availability::Unavailable)
     }
 }
 

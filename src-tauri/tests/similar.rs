@@ -218,3 +218,130 @@ fn finding_nothing_is_said_only_when_a_song_is_due() {
     r.wait("the same song", playing(r.ids[0]));
     r.player.shutdown();
 }
+
+// ------------------------------------------- songs with a player of their own
+
+struct Pages;
+
+#[async_trait]
+impl StreamResolver for Pages {
+    async fn resolve(&self, _: &Track) -> Result<Locator> {
+        panic!("a source's own player needs no address")
+    }
+
+    fn may_embed(&self, _: &Track) -> Result<()> {
+        Ok(())
+    }
+}
+
+struct Nobody;
+
+#[async_trait]
+impl Suggester for Nobody {
+    async fn similar(&self, seeds: Vec<i64>, _: Vec<i64>, _: usize) -> Result<(i64, Vec<i64>)> {
+        Ok((seeds[0], Vec::new()))
+    }
+}
+
+#[test]
+fn a_source_can_bring_its_own_player() {
+    use undertone_lib::model::Availability;
+    use undertone_lib::player::Report;
+    if undertone_lib::audio::output::devices().is_empty() {
+        return eprintln!("skipped: no sound device");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let db = Arc::new(Database::open(&dir.path().join("t.db")).unwrap());
+    let song = |n: &str| Track {
+        provider: "test".into(),
+        provider_ref: n.into(),
+        availability: Availability::Embedded,
+        ..Default::default()
+    };
+    let ids = tracks::ensure_ids(&db, &[song("a"), song("b")]).unwrap();
+    let asked = Arc::new(Mutex::new(0));
+    let count = asked.clone();
+    let opener = DefaultOpener::new(Arc::new(Net::default()), runtime.handle().clone(), dir.path().into());
+    let player = Player::new(
+        Arc::new(opener),
+        Arc::new(Pages),
+        Arc::new(Nobody),
+        db.clone(),
+        Arc::new(SettingsStore::load(dir.path().join("s.toml"))),
+        runtime.handle().clone(),
+        move |notice| {
+            if matches!(notice, Notice::NeedsWindow) {
+                *count.lock() += 1;
+            }
+        },
+        |_| {},
+    )
+    .unwrap();
+    let wait = |what: &str, until: &dyn Fn(&Snapshot) -> bool| {
+        let start = Instant::now();
+        loop {
+            let s = player.snapshot();
+            if until(&s) {
+                return s;
+            }
+            assert!(start.elapsed() < Duration::from_secs(5), "{what}: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let now = |state, secs, by_hand| Report::Now { state, secs, duration_secs: Some(60.0), by_hand };
+
+    // Nobody sees it, so it waits; pressing play asks for the window.
+    player.play_tracks(&ids, 0, None);
+    let s = wait("the first song", &|s| s.embed.is_some());
+    let first = s.embed.unwrap();
+    assert_eq!((s.state, first.playing, first.provider_ref.as_str()), (PlayState::Paused, false, "a"));
+    player.toggle();
+    assert_eq!(*asked.lock(), 1);
+
+    player.set_stage(true);
+    assert!(player.snapshot().embed.unwrap().playing);
+    player.on_report(first.id, now(PlayState::Playing, 5.0, false));
+    // The engine reports that it stopped, which is not about this song.
+    std::thread::sleep(Duration::from_millis(100));
+    let s = player.snapshot();
+    assert!(s.moving && s.state == PlayState::Playing && s.duration_secs == Some(60.0), "{s:?}");
+
+    player.seek(30.0);
+    let s = player.snapshot();
+    assert_eq!((s.embed.unwrap().seeks, s.position_secs), (1, 30.0));
+    player.toggle();
+    assert!(!player.snapshot().embed.unwrap().playing);
+    // Its own buttons count as well.
+    player.on_report(first.id, now(PlayState::Playing, 30.0, true));
+    assert!(player.snapshot().embed.unwrap().playing);
+    // Covered or hidden, it only rests.
+    player.on_report(first.id, now(PlayState::Paused, 31.0, false));
+    let s = player.snapshot();
+    assert!(s.embed.unwrap().playing && s.state == PlayState::Paused);
+
+    player.on_report(first.id, Report::Finished);
+    let s = wait("the second song", &|s| s.embed.as_ref().is_some_and(|e| e.provider_ref == "b"));
+    let second = s.embed.unwrap();
+    // A late word about the first one changes nothing.
+    player.on_report(first.id, now(PlayState::Paused, 60.0, true));
+    assert!(player.snapshot().embed.unwrap().playing);
+    player.set_minimized(true);
+    let s = player.snapshot();
+    assert!(s.state == PlayState::Paused && !s.embed.unwrap().playing);
+    player.set_minimized(false);
+    let s = player.snapshot();
+    assert!(s.state == PlayState::Loading && s.embed.unwrap().playing);
+
+    player.on_report(second.id, Report::Finished);
+    wait("the end", &|s| s.embed.is_none() && s.state == PlayState::Stopped);
+    // The length was not known before.
+    let kept = || tracks::get(&db, ids[0]).unwrap().unwrap().duration_ms;
+    let start = Instant::now();
+    while kept() != Some(60_000) {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    player.toggle();
+    wait("starting again", &|s| s.embed.is_some());
+}

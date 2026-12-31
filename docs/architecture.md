@@ -31,6 +31,10 @@ paused player uses no processor time.
 
 ## Similar songs
 
+YouTube only allows its own player, which is a web page. `player.rs` treats it as
+a second engine: the snapshot says what that player should be doing (`Embed`),
+`components/Embed.tsx` makes it so and sends back `Report`s with the play's id.
+
 `player.rs` keeps a *station* after a song played from search: when fewer than
 three songs are left, it asks a `Suggester` for ten more. It knows neither where
 they come from nor why they fit.
@@ -76,7 +80,8 @@ itself.
 - Names from the web lose everything a file name may not hold before a download
   uses them. `reveal_file` only opens folders the app knows.
 - The windows show nothing but the app's own pages, under a strict content
-  security policy.
+  security policy. The one frame it lets in is YouTube's player, which is spoken
+  to by messages only: YouTube's own script would run with the app's rights.
 
 ## Interface
 

@@ -24,8 +24,10 @@ behind it: a black hole, falling snow, the cosmos, or plain black.
 Choose your music folder and press play. In the Windows app, <kbd>?</kbd> shows the
 keyboard shortcuts.
 
-Most sources work straight away. Jamendo, SoundCloud and YouTube Music need a key
-of your own: [docs/providers.md](docs/providers.md) explains how to get one.
+Most sources work straight away. Turn on **YouTube** in Settings › Sources, then
+paste a YouTube or YouTube Music link into the search. Jamendo, SoundCloud and
+searching YouTube by name need a key of your own:
+[docs/providers.md](docs/providers.md) explains how to get one.
 
 ## What it does
 
@@ -41,6 +43,8 @@ of your own: [docs/providers.md](docs/providers.md) explains how to get one.
   import and export as M3U8 and XSPF.
 - **One search** across your files and every source you leave on. A song you play
   from it is followed by similar songs, not by the next result.
+- **YouTube and YouTube Music** in the same queue as everything else, shown in
+  YouTube's own player.
 - **Downloads** only where the source allows them, with pause, resume, retry and
   file name templates. Files are saved as offered and never converted.
 - **Backgrounds**: cosmos, stars, snow, black hole, rainbow, rain, sunset, ocean,
@@ -48,8 +52,10 @@ of your own: [docs/providers.md](docs/providers.md) explains how to get one.
   and visualizers. Accents in any color, from the cover, or in all of them.
 - **Now Playing** with eight visualizers, timed lyrics and full screen.
 - **Mini player** made of glass, in four shapes (Windows).
-- **Private**: no account, ads or tracking. Local-only mode stops every
-  connection. English and Italian.
+- **Private**: no account, no ads of its own and no tracking. Pages, scripts and
+  pictures from anywhere else are blocked; YouTube's player is the one exception,
+  and only once you turn YouTube on. Local-only mode stops every connection.
+  English and Italian.
 
 ## Build it
 
@@ -95,8 +101,11 @@ a second.
 
 - Playback goes through the shared Windows mixer, so Windows may convert the
   sample rate. Exclusive mode is not there yet.
-- SoundCloud, Jamendo and YouTube Music are written from their official
-  documentation but have not been tried with real keys.
+- SoundCloud, Jamendo and searching YouTube by name are written from their
+  official documentation but have not been tried with real keys.
+- YouTube shows its own ads in its player, pauses while the player is hidden or
+  covered, and has no equalizer, visualizer or gapless playback. Its rules for apps
+  ask for the first two. On an iPhone its songs open in the browser.
 - Radio stations that only offer segmented HLS streams do not play.
 - The app does not update itself. The link at the bottom of the sidebar leads to
   new versions.

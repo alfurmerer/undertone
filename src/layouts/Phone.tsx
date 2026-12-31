@@ -4,6 +4,7 @@ import {
   ArrowLeft, Ellipsis, House, Image, Library, Search, SkipForward, WandSparkles,
 } from "lucide-react";
 import { Cover, cx, IconButton } from "@/components/base";
+import { EmbedSlot } from "@/components/Embed";
 import { GitHubMark } from "@/components/GitHubMark";
 import { PlayButton } from "@/components/Transport";
 import { t, useLanguage } from "@/i18n";
@@ -20,11 +21,13 @@ import { PAGE_INFO } from "./Sidebar";
 import { QuickSearch } from "./TopBar";
 
 export function PhoneShell() {
+  const embedded = usePlayer((s) => s.embed !== null);
   return (
     <div className="flex h-full flex-col pt-(--safe-top)">
       <Top />
       <PageView />
       <div className="relative z-20 px-2 pb-[max(0.375rem,var(--safe-bottom))]">
+        {embedded && <EmbedSlot className="mb-1.5 h-52" />}
         <div className="glass overflow-hidden">
           <SmallPlayer />
           <Tabs />

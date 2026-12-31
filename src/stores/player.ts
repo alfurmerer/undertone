@@ -25,6 +25,7 @@ export const usePlayer = create<Snapshot>(() => ({
   similarTo: null,
   findingSimilar: false,
   info: null,
+  embed: null,
   outputDevice: null,
   outputRate: null,
 }));

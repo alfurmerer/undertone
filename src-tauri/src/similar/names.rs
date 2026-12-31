@@ -68,6 +68,20 @@ pub fn title(title: &str) -> String {
     if name.is_empty() { title.trim().to_owned() } else { name.to_owned() }
 }
 
+/// The song in a video: channels write "Artist - Song (Official Video)".
+pub fn in_video(name: &str, channel: &str) -> Named {
+    let bare = title(name.split(" | ").next().unwrap_or(name));
+    match bare.split_once(" - ") {
+        Some((artist, song)) if !artist.trim().is_empty() && !song.trim().is_empty() => {
+            Named { title: song.trim().trim_matches('"').into(), artist: artist.trim().into() }
+        }
+        _ => {
+            let artist = channel.strip_suffix("VEVO").unwrap_or(channel).trim();
+            Named { title: bare.clone(), artist: artist.into() }
+        }
+    }
+}
+
 /// Whether a title names the same piece in more words: "Sonata No. 14,
 /// Moonlight" is the Moonlight Sonata. One word alone would match too much.
 pub fn is_same_piece(short: &str, long: &str) -> bool {
@@ -136,6 +150,15 @@ pub fn genre_likeness(a: &str, b: &str) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn videos_are_named_after_the_song_in_them() {
+        let named = |title: &str, artist: &str| Named { title: title.into(), artist: artist.into() };
+        assert_eq!(in_video("Band - Song (Official Video) [4K]", "Label"), named("Song", "Band"));
+        assert_eq!(in_video("Band - Song | Live at Home", "Label"), named("Song", "Band"));
+        assert_eq!(in_video("Song", "BandVEVO"), named("Song", "Band"));
+        assert_eq!(in_video("Song - 2011 Remaster", "Band"), named("Song", "Band"));
+    }
 
     #[test]
     fn versions_share_a_key() {

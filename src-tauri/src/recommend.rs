@@ -296,6 +296,7 @@ mod tests {
         credentials: &[],
         setup_url: None,
         enabled_by_default: true,
+        terms: &[],
         offline: false,
     };
 

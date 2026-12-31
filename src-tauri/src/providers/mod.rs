@@ -11,12 +11,12 @@ mod radio;
 mod soundcloud;
 mod stream_url;
 pub mod traits;
-mod youtube_music;
+mod youtube;
 
 use crate::audio::source::Locator;
 use crate::error::{Error, Result};
-use crate::library::{Database, state};
-use crate::model::{STREAM, Track};
+use crate::library::{Database, state, tracks};
+use crate::model::{STREAM, Track, now_ms};
 use crate::net::Net;
 use crate::player::StreamResolver;
 use crate::system::secrets;
@@ -57,7 +57,7 @@ impl Registry {
             Arc::new(jamendo::Jamendo { api: api(&jamendo::INFO) }),
             Arc::new(soundcloud::SoundCloud::new(api(&soundcloud::INFO))),
             Arc::new(apple::Apple { api: api(&apple::INFO) }),
-            Arc::new(youtube_music::YouTubeMusic { api: api(&youtube_music::INFO) }),
+            Arc::new(youtube::YouTube { api: api(&youtube::INFO) }),
             Arc::new(podcasts::Podcasts { api: api(&podcasts::INFO) }),
             Arc::new(radio::Radio { api: api(&radio::INFO) }),
             Arc::new(stream_url::StreamUrl { api: api(&stream_url::INFO) }),
@@ -126,7 +126,56 @@ impl Registry {
         secrets::set(id, field, value)
     }
 
+    /// The source whose link this is, if it is one.
+    pub fn for_link(&self, text: &str) -> Option<Result<Arc<dyn Provider>>> {
+        let provider = self.providers.iter().find(|p| p.info().id != STREAM && p.is_link(text))?;
+        Some(self.may_use(provider.info()).map(|()| provider.clone()))
+    }
+
+    /// Whether a source may be contacted at all, with or without a key.
+    fn may_use(&self, info: &ProviderInfo) -> Result<()> {
+        if !info.offline {
+            self.net.check_online()?;
+        }
+        if !self.is_enabled(info) {
+            return Err(Error::NotAllowed(format!("Turn on {} in Settings, under Sources, to play this.", info.name)));
+        }
+        Ok(())
+    }
+
+    /// Asks again about stored songs of sources that only allow keeping what
+    /// they say for a while.
+    pub async fn refresh_stored(&self) -> Result<()> {
+        for provider in &self.providers {
+            let info = provider.info();
+            let Some(days) = provider.keeps_days() else { continue };
+            let key = format!("refreshed.{}", info.id);
+            let last: i64 = state::get(&self.db, &key).unwrap_or(0);
+            if now_ms() - last < days * 86_400_000 || self.may_use(info).is_err() {
+                continue;
+            }
+            let refs = tracks::refs_of(&self.db, info.id)?;
+            for some in refs.chunks(50) {
+                let found = provider.describe(some).await?;
+                self.db.write(|tx| {
+                    for id in some {
+                        match found.iter().find(|t| t.provider_ref == *id) {
+                            Some(track) => drop(tracks::upsert_online(tx, track)?),
+                            None => tracks::forget_online(tx, info.id, id)?,
+                        }
+                    }
+                    Ok(())
+                })?;
+            }
+            state::set(&self.db, &key, &now_ms())?;
+        }
+        Ok(())
+    }
+
     pub async fn probe_stream(&self, address: &str, name: &str) -> Result<Track> {
+        if let Some(provider) = self.for_link(address) {
+            return provider?.open_link(address).await;
+        }
         self.streams.probe(address, name).await
     }
 }
@@ -152,5 +201,9 @@ impl StreamResolver for Registry {
             self.net.check_public(url)?;
         }
         Ok(locator)
+    }
+
+    fn may_embed(&self, track: &Track) -> Result<()> {
+        self.may_use(self.get(&track.provider)?.info())
     }
 }

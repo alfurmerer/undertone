@@ -26,6 +26,7 @@ pub static INFO: ProviderInfo = ProviderInfo {
     credentials: &[CredentialField { key: "client_id", label: "Client ID" }],
     setup_url: Some("https://devportal.jamendo.com"),
     enabled_by_default: true,
+    terms: &[],
     offline: false,
 };
 

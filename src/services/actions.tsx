@@ -15,7 +15,7 @@ import { api, errorText } from "./api";
 import type { Collection, Playlist, Track, Tracks } from "./types";
 
 export const isPlayable = (track: Track) =>
-  track.availability === "full" || track.availability === "preview" || track.availability === "live";
+  track.availability !== "external" && track.availability !== "unavailable";
 
 export const sameTrack = (a: Track | null, b: Track | null) =>
   !!a && !!b && a.provider === b.provider && a.providerRef === b.providerRef;

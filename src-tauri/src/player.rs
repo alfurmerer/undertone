@@ -2,6 +2,9 @@
 //!
 //! The engine only knows play ids and locators. This module decides what to
 //! play, asks the right source where it is, and tells the UI what happened.
+//!
+//! Some sources only allow their own player, which is a web page. The UI shows
+//! it and reports back with [`Report`]s; to the queue it is one more engine.
 
 use crate::audio::decoder::StreamInfo;
 use crate::audio::engine::{Engine, EngineConfig, Event, PlayItem, PlayState, replay_gain};
@@ -24,6 +27,40 @@ use std::sync::atomic::{AtomicU64, Ordering};
 #[async_trait]
 pub trait StreamResolver: Send + Sync {
     async fn resolve(&self, track: &Track) -> Result<Locator>;
+
+    /// Whether the UI may show the source's own player for this track.
+    fn may_embed(&self, track: &Track) -> Result<()> {
+        Err(Error::NotAllowed(format!("\"{}\" has no player of its own.", track.provider)))
+    }
+}
+
+/// What the source's own player should be doing. The UI makes it so.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Embed {
+    /// Which play this is; reports about any other are too late.
+    pub id: u64,
+    pub provider: String,
+    pub provider_ref: String,
+    pub playing: bool,
+    /// Goes up with every jump to another position.
+    pub seeks: u32,
+}
+
+/// What the source's own player says it is doing.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Report {
+    Now {
+        state: PlayState,
+        secs: f64,
+        duration_secs: Option<f64>,
+        /// Whether somebody used the buttons inside that player, rather than
+        /// the app or its window being hidden.
+        by_hand: bool,
+    },
+    Finished,
+    Failed { message: String },
 }
 
 /// Finds songs to follow a song played by itself.
@@ -61,6 +98,7 @@ pub struct Snapshot {
     pub similar_to: Option<String>,
     pub finding_similar: bool,
     pub info: Option<StreamInfo>,
+    pub embed: Option<Embed>,
     pub output_device: Option<String>,
     pub output_rate: Option<u32>,
 }
@@ -71,6 +109,9 @@ pub enum Notice {
     Error(String),
     /// The next song is due, but nothing goes with the last one.
     NothingSimilar,
+    /// The user wants to play something that has to be seen, and no window
+    /// shows it.
+    NeedsWindow,
     /// A different track began, or playback ended.
     TrackChanged(Option<Box<Track>>),
 }
@@ -140,6 +181,29 @@ struct Inner {
     station: Option<Station>,
     /// The next song is due, but still being looked for.
     owes_next: bool,
+    /// Set while the source's own player has the current track.
+    embed: Option<Embed>,
+    stage: Stage,
+}
+
+/// Whether a source's own player can be seen right now, as it has to be.
+#[derive(Default)]
+struct Stage {
+    page: bool,
+    minimized: bool,
+}
+
+impl Stage {
+    fn is_seen(&self) -> bool {
+        self.page && !self.minimized
+    }
+}
+
+/// How a track is going to be played.
+enum Ready {
+    Sound(PlayItem),
+    /// By the source's own player, under this play id.
+    Page(u64),
 }
 
 pub struct Player {
@@ -216,6 +280,8 @@ impl Player {
                 restored_at: None,
                 station: None,
                 owes_next: false,
+                embed: None,
+                stage: Stage::default(),
             }),
             next_play_id: AtomicU64::new(1),
             load_ticket: AtomicU64::new(0),
@@ -486,6 +552,18 @@ impl Player {
             let mut inner = self.inner.lock();
             let live = inner.track.as_ref().is_some_and(|t| t.availability == Availability::Live);
             let restored = inner.restored_at.take();
+            if let Some(embed) = &mut inner.embed {
+                embed.playing = true;
+                let seen = inner.stage.is_seen();
+                if seen && inner.state != PlayState::Playing {
+                    inner.state = PlayState::Loading;
+                }
+                drop(inner);
+                if !seen {
+                    (self.notify)(Notice::NeedsWindow);
+                }
+                return self.publish();
+            }
             // A finished queue starts again, and a paused radio station
             // rejoins the broadcast instead of playing old audio.
             if restored.is_some() || inner.state == PlayState::Stopped || live {
@@ -504,6 +582,11 @@ impl Player {
     pub fn pause(&self) {
         let waiting = {
             let mut inner = self.inner.lock();
+            if inner.embed.is_some() {
+                inner.rest_embed(false);
+                drop(inner);
+                return self.publish();
+            }
             let waiting = std::mem::take(&mut inner.owes_next) && inner.playing.is_none();
             if waiting {
                 inner.state = PlayState::Stopped;
@@ -523,6 +606,7 @@ impl Player {
             inner.playing = None;
             inner.prepared = None;
             inner.owes_next = false;
+            inner.embed = None;
             inner.track = None;
             inner.info = None;
             inner.state = PlayState::Stopped;
@@ -575,6 +659,15 @@ impl Player {
             if inner.restored_at.is_some() {
                 inner.restored_at = Some(secs.max(0.0));
                 inner.position = (secs.max(0.0), now_ms(), false);
+                drop(inner);
+                return self.publish();
+            }
+            if inner.embed.is_some() {
+                inner.accumulate_heard();
+                let moving = inner.position.2;
+                let end = inner.duration().unwrap_or(f64::MAX);
+                inner.position = (secs.clamp(0.0, end), now_ms(), moving);
+                inner.embed.iter_mut().for_each(|e| e.seeks += 1);
                 drop(inner);
                 return self.publish();
             }
@@ -665,6 +758,7 @@ impl Player {
         inner.prepared = None;
         inner.prepared_info = None;
         inner.info = None;
+        inner.embed = None;
         inner.state = PlayState::Loading;
         inner.position = (at, now_ms(), false);
         self.load_ticket.fetch_add(1, Ordering::SeqCst) + 1
@@ -681,17 +775,36 @@ impl Player {
                 return;
             }
             match result {
-                Ok((track, item)) => {
+                Ok((track, ready)) => {
                     {
                         let mut inner = me.inner.lock();
-                        inner.playing = Some((item.id, entry));
+                        let id = match &ready {
+                            Ready::Sound(item) => item.id,
+                            Ready::Page(id) => *id,
+                        };
+                        inner.playing = Some((id, entry));
                         inner.track = Some(track.clone());
                         inner.heard_ms = 0;
                         inner.counted = false;
+                        if let Ready::Page(id) = ready {
+                            inner.embed = Some(Embed {
+                                id,
+                                provider: track.provider.clone(),
+                                provider_ref: track.provider_ref.clone(),
+                                playing: play,
+                                seeks: 0,
+                            });
+                            // Without a window it waits until there is one.
+                            if !(play && inner.stage.is_seen()) {
+                                inner.state = PlayState::Paused;
+                            }
+                        }
                     }
                     (me.notify)(Notice::TrackChanged(Some(Box::new(track))));
                     me.publish();
-                    me.engine.load(item, at, play);
+                    if let Ready::Sound(item) = ready {
+                        me.engine.load(item, at, play);
+                    }
                     me.prepare_next();
                     me.top_up();
                 }
@@ -701,7 +814,7 @@ impl Player {
     }
 
     /// Looks the track up and asks its source for an address.
-    async fn item_for(&self, entry: Entry) -> Result<(Track, PlayItem)> {
+    async fn item_for(&self, entry: Entry) -> Result<(Track, Ready)> {
         let (db, settings) = (self.db.clone(), self.settings.get());
         let (track, rg) = blocking(move || {
             let track = tracks::get(&db, entry.track_id)?
@@ -709,6 +822,10 @@ impl Player {
             Ok((track, tracks::replay_gain(&db, entry.track_id)?))
         })
         .await?;
+        if track.availability == Availability::Embedded {
+            self.resolver.may_embed(&track)?;
+            return Ok((track, Ready::Page(self.next_play_id.fetch_add(1, Ordering::SeqCst))));
+        }
         let locator = if track.provider == LOCAL {
             Locator::File(PathBuf::from(&track.provider_ref))
         } else {
@@ -726,14 +843,16 @@ impl Player {
             }
         };
         let id = self.next_play_id.fetch_add(1, Ordering::SeqCst);
-        Ok((track, PlayItem { id, locator, gain }))
+        Ok((track, Ready::Sound(PlayItem { id, locator, gain })))
     }
 
     /// Gets the following track ready, so it can start without a gap.
     fn prepare_next(self: &Arc<Self>) {
         let next = {
             let mut inner = self.inner.lock();
-            if inner.playing.is_none() {
+            // The source's own player says when it is done; nothing can follow
+            // it without a gap.
+            if inner.playing.is_none() || inner.embed.is_some() {
                 return;
             }
             let next = inner.queue.peek_next();
@@ -758,7 +877,8 @@ impl Player {
                 return;
             }
             match item {
-                Ok((_, item)) => {
+                Ok((_, Ready::Page(_))) => me.engine.set_next(None),
+                Ok((_, Ready::Sound(item))) => {
                     inner.prepared = Some((item.id, next));
                     me.engine.set_next(Some(item));
                 }
@@ -775,6 +895,7 @@ impl Player {
         let next = {
             let mut inner = self.inner.lock();
             inner.failures += 1;
+            inner.embed = None;
             inner.state = PlayState::Stopped;
             let title = inner
                 .queue
@@ -797,7 +918,98 @@ impl Player {
 
     // ---------------------------------------------------------------- events
 
+    /// The source's own player reports what it is doing.
+    pub fn on_report(self: &Arc<Self>, id: u64, report: Report) {
+        let mut inner = self.inner.lock();
+        if inner.embed.as_ref().is_none_or(|e| e.id != id) {
+            return;
+        }
+        match report {
+            Report::Now { state, secs, duration_secs, by_hand } => {
+                let secs = if secs.is_finite() { secs.max(0.0) } else { 0.0 };
+                inner.accumulate_heard();
+                inner.position = (secs, now_ms(), state == PlayState::Playing);
+                inner.state = state;
+                if state == PlayState::Playing {
+                    inner.failures = 0;
+                }
+                if by_hand {
+                    inner.embed.iter_mut().for_each(|e| e.playing = state == PlayState::Playing);
+                }
+                // Links do not come with a length; the player knows it.
+                let length = duration_secs.filter(|d| d.is_finite() && *d > 0.0).map(|d| (d * 1000.0) as i64);
+                let learned = match (&mut inner.track, length) {
+                    (Some(track), Some(ms)) if track.duration_ms.is_none() => {
+                        track.duration_ms = Some(ms);
+                        Some(track.clone())
+                    }
+                    _ => None,
+                };
+                drop(inner);
+                self.publish();
+                if let Some(track) = learned {
+                    let db = self.db.clone();
+                    self.runtime.spawn_blocking(move || {
+                        if let Err(e) = db.write(|tx| tracks::upsert_online(tx, &track)) {
+                            tracing::warn!("could not save a length: {e}");
+                        }
+                    });
+                }
+            }
+            Report::Finished => {
+                drop(inner);
+                self.on_finished();
+            }
+            Report::Failed { message } => {
+                drop(inner);
+                self.skip_unplayable(message);
+            }
+        }
+    }
+
+    /// Ends a track that needs the source's own player, for when that may not be
+    /// contacted any more.
+    pub fn close_embed(&self, of: Option<&str>) {
+        if self.inner.lock().embed.as_ref().is_some_and(|e| of.is_none_or(|id| e.provider == id)) {
+            self.stop();
+        }
+    }
+
+    /// Whether the page with a source's own player is on show.
+    pub fn set_stage(&self, on: bool) {
+        self.change_stage(|stage| stage.page = on);
+    }
+
+    /// The page itself is not told when its window is minimised.
+    pub fn set_minimized(&self, on: bool) {
+        self.change_stage(|stage| stage.minimized = on);
+    }
+
+    fn change_stage(&self, change: impl FnOnce(&mut Stage)) {
+        let mut inner = self.inner.lock();
+        let before = inner.stage.is_seen();
+        change(&mut inner.stage);
+        let seen = inner.stage.is_seen();
+        if seen == before || inner.embed.as_ref().is_none_or(|e| !e.playing) {
+            return;
+        }
+        // It carries on by itself when it can be seen again.
+        if seen {
+            inner.state = PlayState::Loading;
+        } else {
+            inner.rest_embed(true);
+        }
+        drop(inner);
+        self.publish();
+    }
+
     fn on_event(self: &Arc<Self>, event: Event) {
+        // The engine is silent while a source's own player has the track. What
+        // it still says is about the one before.
+        let old = matches!(event, Event::State(_) | Event::Finished { .. } | Event::Started { .. });
+        if old && self.inner.lock().embed.is_some() {
+            return;
+        }
         match event {
             Event::State(state) => {
                 let mut inner = self.inner.lock();
@@ -884,6 +1096,7 @@ impl Player {
             inner.accumulate_heard();
             self.count_play(&mut inner);
             inner.playing = None;
+            inner.embed = None;
             // Normally nothing is left. If preparing the next track failed,
             // this is its turn to be tried properly.
             let next = inner.queue.peek_next();
@@ -957,6 +1170,7 @@ impl Player {
             similar_to: inner.station.as_ref().map(|s| s.title.clone()),
             finding_similar: inner.is_finding(),
             info: inner.info.clone(),
+            embed: inner.embed.clone().map(|e| Embed { playing: e.playing && inner.stage.is_seen(), ..e }),
             output_device: inner.device.as_ref().map(|d| d.0.clone()),
             output_rate: inner.device.as_ref().map(|d| d.1),
         }
@@ -979,6 +1193,14 @@ impl Player {
 impl Inner {
     fn is_finding(&self) -> bool {
         self.station.as_ref().is_some_and(|s| s.finding)
+    }
+
+    /// Pauses the source's own player where it is.
+    fn rest_embed(&mut self, wants_more: bool) {
+        self.accumulate_heard();
+        self.position.2 = false;
+        self.state = PlayState::Paused;
+        self.embed.iter_mut().for_each(|e| e.playing = wants_more);
     }
 
     fn position_now(&self) -> f64 {

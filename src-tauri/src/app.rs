@@ -2,6 +2,7 @@
 //! handed; this is the one place that knows them all.
 
 use crate::audio::analyzer::Analyzer;
+use crate::audio::engine::PlayState;
 use crate::audio::output::Tap;
 use crate::audio::stream::DefaultOpener;
 use crate::downloads::manager::{DownloadManager, DownloadNotice, Parts};
@@ -12,6 +13,8 @@ use crate::library::scanner::{self, ScanProgress};
 #[cfg(desktop)]
 use crate::library::watcher::LibraryWatcher;
 use crate::library::Database;
+#[cfg(mobile)]
+use crate::model::Availability;
 use crate::model::Track;
 use crate::net::Net;
 use crate::player::{Notice, Player};
@@ -222,6 +225,9 @@ impl App {
             if let Err(e) = result {
                 tracing::warn!("background start: {e}");
             }
+            if let Err(e) = app.registry.refresh_stored().await {
+                tracing::warn!("stored songs were not refreshed: {e}");
+            }
             if app.settings.get().general.watch_library {
                 app.start_scan();
             }
@@ -259,6 +265,9 @@ impl App {
         }
         if new.privacy.local_only != old.privacy.local_only {
             self.net.set_local_only(new.privacy.local_only);
+            if new.privacy.local_only {
+                self.player.close_embed(None);
+            }
         }
         if new.downloads != old.downloads || new.privacy != old.privacy {
             self.downloads.fill();
@@ -402,11 +411,16 @@ impl App {
                     self.save_session_soon();
                 }
                 if let Some(media) = self.media.get() {
-                    media.set_playback(s.state, s.position_secs);
+                    let state = if cfg!(mobile) && s.embed.is_some() { PlayState::Stopped } else { s.state };
+                    media.set_playback(state, s.position_secs);
                 }
                 let _ = self.handle.emit("player", &*s);
             }
             Notice::Error(message) => self.toast_error(&message),
+            #[cfg(desktop)]
+            Notice::NeedsWindow => window::open_main(&self.handle),
+            #[cfg(mobile)]
+            Notice::NeedsWindow => {}
             Notice::NothingSimilar => drop(self.handle.emit("nothing-similar", ())),
             Notice::TrackChanged(track) => {
                 self.save_session_soon();
@@ -424,6 +438,10 @@ impl App {
 
     /// Tells Windows and the tray icon what is playing.
     fn announce(self: &Arc<Self>, track: Option<Track>) {
+        // On a phone the web page takes the sound for itself, and gives it up
+        // to anybody else who asks, this app included.
+        #[cfg(mobile)]
+        let track = track.filter(|t| t.availability != Availability::Embedded);
         let Some(track) = track else {
             #[cfg(desktop)]
             tray::set_tooltip(&self.handle, "Undertone");
@@ -466,6 +484,10 @@ impl App {
 
     #[cfg(desktop)]
     pub fn window_closed(&self, label: &str) {
+        if label == window::MAIN {
+            self.player.set_stage(false);
+            self.player.set_minimized(false);
+        }
         let gone: Vec<u32> = self.viewers.lock().iter().filter(|(_, w)| *w == label).map(|(id, _)| *id).collect();
         for id in gone {
             self.remove_viewer(id);

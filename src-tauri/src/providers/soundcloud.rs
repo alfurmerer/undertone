@@ -36,6 +36,7 @@ pub static INFO: ProviderInfo = ProviderInfo {
     ],
     setup_url: Some("https://developers.soundcloud.com/docs/api/register-app"),
     enabled_by_default: true,
+    terms: &[],
     offline: false,
 };
 

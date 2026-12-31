@@ -11,7 +11,7 @@ import { Visualizer } from "@/visualizers/Visualizer";
 
 export function PlayerBar() {
   useLanguage();
-  const { track, info } = usePlayer();
+  const { track, info, embed } = usePlayer();
   const queueOpen = useUi((s) => s.queueOpen);
   const { layout, playerBar, effects } = useSettings((s) => s.appearance);
   const compact = layout === "compact";
@@ -74,7 +74,7 @@ export function PlayerBar() {
             </span>
           )}
           <span className="hidden @4xl:contents"><SpeedButton /></span>
-          <IconButton label={t("Queue")} active={queueOpen} onClick={() => useUi.setState({ queueOpen: !queueOpen })}><ListMusic className="size-4.5" /></IconButton>
+          <IconButton label={t("Queue")} active={queueOpen || embed !== null} disabled={embed !== null} onClick={() => useUi.setState({ queueOpen: !queueOpen })}><ListMusic className="size-4.5" /></IconButton>
           <Volume className="w-36" />
         </div>
       </div>

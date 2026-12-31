@@ -3,7 +3,7 @@ use crate::audio::output::{DeviceInfo, devices};
 use crate::audio::queue::Repeat;
 use crate::error::Result;
 use crate::model::Track;
-use crate::player::Snapshot;
+use crate::player::{Report, Snapshot};
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{WebviewWindow, command};
@@ -77,6 +77,22 @@ pub fn queue_move(app: AppState, from: usize, to: usize) {
 #[command(async)]
 pub fn queue_clear(app: AppState) {
     app.player.clear_upcoming();
+}
+
+/// The page showing a source's own player says what it does.
+#[command(async)]
+pub fn embed_report(app: AppState, window: WebviewWindow, id: u64, report: Report) {
+    if window.label() == "main" {
+        app.player.on_report(id, report);
+    }
+}
+
+/// Whether the main window can be seen, and with it a source's own player.
+#[command(async)]
+pub fn embed_stage(app: AppState, window: WebviewWindow, on: bool) {
+    if window.label() == "main" {
+        app.player.set_stage(on);
+    }
 }
 
 #[command(async)]

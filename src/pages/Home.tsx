@@ -152,7 +152,8 @@ function Quick({ songs, hearts, played }: { songs: number; hearts: number; playe
 function Today({ album, beside }: { album: Album; beside: Album[] }) {
   const open = () => go({ page: "album", id: album.id });
   return (
-    <section className="mb-9 grid gap-2.5 min-[1100px]:grid-cols-[3fr_2fr]">
+    <section className="@container mb-9">
+      <div className="grid gap-2.5 @3xl:grid-cols-[3fr_2fr]">
       <div className="glass relative flex min-w-0 items-center gap-6 overflow-hidden p-5 max-[699px]:gap-4 max-[699px]:p-4">
         <div aria-hidden className="absolute -top-1/2 -left-1/4 h-[200%] w-2/3 opacity-25 blur-3xl">
           <Cover art={album.art} size="s" className="size-full" />
@@ -180,6 +181,7 @@ function Today({ album, beside }: { album: Album; beside: Album[] }) {
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }

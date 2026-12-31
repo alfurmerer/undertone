@@ -2,6 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { GripVertical, ListMusic, ListPlus, Sparkles, X } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Cover, cx, Empty, IconButton, PlayingBars } from "@/components/base";
+import { EmbedSlot } from "@/components/Embed";
 import { isTouch, usePhone } from "@/hooks/usePhone";
 import { usePaged } from "@/hooks/usePaged";
 import { plural, t, useLanguage } from "@/i18n";
@@ -35,6 +36,7 @@ export function QueuePanel() {
   }, []);
 
   const phone = usePhone();
+  const embedded = usePlayer((s) => s.embed !== null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const grab = (index: number) => (e: PointerEvent) => {
     // A finger scrolls the list; it moves songs by their handle only.
@@ -65,7 +67,7 @@ export function QueuePanel() {
   };
 
   return (
-    <aside aria-label={t("Queue")} className={cx("rise-in flex flex-col overflow-hidden", phone ? "fixed inset-0 z-50 bg-base pt-(--safe-top) pb-(--safe-bottom)" : "glass w-80 shrink-0")}>
+    <aside aria-label={t("Queue")} className={cx("rise-in flex flex-col overflow-hidden", phone ? "fixed inset-0 z-50 bg-base pt-(--safe-top) pb-(--safe-bottom)" : "glass min-h-0 flex-1")}>
       <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-4.5">
         <h2 className="text-[16px] font-bold">{t("Queue")}</h2>
         <span className="mr-auto ml-1.5 text-[13px] text-dim">{queueLength > 0 && plural(queueLength, "{n} song", "{n} songs")}</span>
@@ -92,8 +94,9 @@ export function QueuePanel() {
             </button>
           </>
         )}
-        <IconButton size={32} label={t("Close queue")} onClick={() => useUi.setState({ queueOpen: false })}><X className="size-4.5" /></IconButton>
+        {(phone || !embedded) && <IconButton size={32} label={t("Close queue")} onClick={() => useUi.setState({ queueOpen: false })}><X className="size-4.5" /></IconButton>}
       </header>
+      {phone && embedded && <EmbedSlot level={51} className="mx-2 mb-2 h-52 shrink-0" />}
       {similarTo !== null && (
         <p className="flex shrink-0 items-center gap-2 px-4.5 pb-2.5 text-[13px] text-dim" aria-live="polite">
           <Sparkles className={cx("size-3.5 shrink-0 text-accent", findingSimilar && "animate-pulse")} />

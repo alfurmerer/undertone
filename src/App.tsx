@@ -1,7 +1,9 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { FolderDown } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
+import { cx } from "@/components/base";
 import { DialogLayer } from "@/components/dialogs";
+import { EmbedLayer, EmbedSlot } from "@/components/Embed";
 import { MenuLayer } from "@/components/Menu";
 import { Toasts } from "@/components/Toasts";
 import { usePhone } from "@/hooks/usePhone";
@@ -15,6 +17,7 @@ import { QueuePanel } from "@/layouts/QueuePanel";
 import { Sidebar } from "@/layouts/Sidebar";
 import { TopBar } from "@/layouts/TopBar";
 import { api, errorText } from "@/services/api";
+import { usePlayer } from "@/stores/player";
 import { useSettings } from "@/stores/settings";
 import { toast, useUi } from "@/stores/ui";
 
@@ -26,6 +29,7 @@ export function App() {
   useFileDrop();
   const phone = usePhone();
   const sidebar = useSettings((s) => s.appearance.sidebar);
+  const embedded = usePlayer((s) => s.embed !== null);
   const { queueOpen, nowPlaying, dropping } = useUi();
   return (
     <>
@@ -38,7 +42,13 @@ export function App() {
             <TopBar />
             <PageView />
           </div>
-          {queueOpen && <QueuePanel />}
+          {/* The song's own player needs the width; the queue fills the rest. */}
+          {(queueOpen || embedded) && (
+            <div className={cx("flex shrink-0 flex-col gap-2.5", embedded ? "w-91" : "w-80", "max-[959px]:w-62")}>
+              {embedded && <EmbedSlot className="h-52 shrink-0" />}
+              <QueuePanel />
+            </div>
+          )}
         </div>
         <PlayerBar />
       </div>
@@ -53,6 +63,7 @@ export function App() {
           </div>
         </div>
       )}
+      <EmbedLayer />
       <DialogLayer />
       <MenuLayer />
       <Toasts />

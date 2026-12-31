@@ -2,7 +2,7 @@
 
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
-  Album, Artist, Collection, CollectionDetail, CoverChoice, Download, DownloadOption, Palette, Page, Playlist,
+  Album, Artist, Collection, CollectionDetail, CoverChoice, Download, DownloadOption, EmbedReport, Palette, Page, Playlist,
   PlaylistEntry, Preset, Repeat, Row, SearchKind, Settings, Shelf, SmartRules, Snapshot, Source, SourceAnswer, Startup,
   Stats, TagEdit, TagMatch, Track, TrackQuery, Tracks,
 } from "./types";
@@ -52,6 +52,8 @@ export const api = {
   queueMove: (from: number, to: number) => invoke<void>("queue_move", { from, to }),
   queueClear: () => invoke<void>("queue_clear"),
   snapshot: () => invoke<Snapshot>("player_snapshot"),
+  embedReport: (id: number, report: EmbedReport) => invoke<void>("embed_report", { id, report }),
+  embedStage: (on: boolean) => invoke<void>("embed_stage", { on }),
   toggle: () => invoke<void>("toggle"),
   next: () => invoke<void>("next"),
   previous: () => invoke<void>("previous"),

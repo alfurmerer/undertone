@@ -14,7 +14,7 @@ Undertone never works around DRM or access limits.
 | Stream addresses | Whatever you add | No | Nothing |
 | Jamendo | Full songs | When the artist allows it | A free client ID |
 | SoundCloud | What SoundCloud lets apps stream | No | A client ID and secret |
-| YouTube Music | Opens in your browser | No | An API key |
+| YouTube, YouTube Music | Full songs, in YouTube's own player | No | Nothing for links, an API key to search |
 
 Turn sources on and off in **Settings › Sources**. Keys go there too. They are
 kept in Windows Credential Manager, or in the app's private folder on a phone,
@@ -34,17 +34,42 @@ never in the settings file or the logs.
    decides who gets access.
 2. Copy the **Client ID** and **Client secret** into Settings › Sources › SoundCloud.
 
-### YouTube Music
+### YouTube
 
-YouTube has no API for playing its audio in another app, so Undertone can only
-search it and open the result in your browser.
+Turn YouTube on, then paste a link from YouTube or YouTube Music into the search,
+or into **Add a stream address** to keep it in your library. That needs no key.
+
+To search YouTube by name:
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a
    project and turn on **YouTube Data API v3**.
 2. Create an **API key** and, under its restrictions, allow only that API.
-3. Copy it into Settings › Sources › YouTube Music.
+3. Copy it into Settings › Sources › YouTube.
 
-The free daily quota covers roughly a hundred searches.
+The free daily quota covers roughly a hundred searches. Similar songs after a
+YouTube song use two of them at a time.
+
+## How YouTube plays
+
+YouTube offers apps one way to play its videos: its embedded player, under
+[these rules](https://developers.google.com/youtube/terms/required-minimum-functionality)
+and [these policies](https://developers.google.com/youtube/terms/developer-policies).
+Undertone keeps to them, so:
+
+- The player stays on screen while a song plays. It moves to Now Playing and
+  the queue with you, and rests while something covers it, the window is
+  minimised or closed, or a phone shows another app. If YouTube's turn comes
+  while nobody can see it, it waits.
+- Its ads stay. The policies forbid blocking them, and an app that does can lose
+  its access.
+- Its sound never passes through Undertone, so the equalizer, crossfade,
+  visualizers and output device do not apply to it.
+- What YouTube says about a song is asked for again every 20 days.
+
+YouTube learns that you are playing something, as on any page with one of its
+videos. It is off until you turn it on, and its cookie-free address is used.
+On an iPhone, songs open in the browser: the app has no way to say who it is,
+which YouTube asks for.
 
 ## Recommended albums
 
@@ -67,7 +92,7 @@ lists still play in their own order.
 | --- | --- |
 | Audius, SoundCloud, Jamendo | The source's own list of related songs |
 | Internet Archive | Recordings by the same performer or on the same subjects |
-| Your library, iTunes previews | [ListenBrainz](https://listenbrainz.org), an open record of what people play together, then artist, genre and year |
+| Your library, iTunes previews, YouTube | [ListenBrainz](https://listenbrainz.org), an open record of what people play together, then artist, genre and year |
 
 Songs that play in full come first. After a full song, 30-second previews are
 used only when it is known what fits, but nothing you have does. Other versions of
@@ -96,5 +121,7 @@ and returns `true` from `knows_similar`.
 
 Search, playback, downloads, Discover and the settings page pick it up from
 `ProviderInfo`. `resolve` returns a `Locator` (a file, an address or a segmented
-stream), which is all the playback engine ever sees. Put an answer recorded from
+stream), which is all the playback engine ever sees. A source that only allows its
+own player marks its songs `Availability::Embedded` instead; the UI shows that
+player in `src/components/Embed.tsx`. Put an answer recorded from
 the real API in a unit test, and a live check in `tests/live_providers.rs`.

@@ -1,6 +1,6 @@
 [package]
 name = "undertone"
-version = "0.2.0"
+version = "0.3.0"
 description = "A lightweight desktop music player"
 edition = "2024"
 rust-version = "1.91"

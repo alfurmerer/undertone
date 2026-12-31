@@ -83,6 +83,22 @@ impl SearchEngine {
             return Ok(());
         }
         let request = SearchRequest { text, kind: query.kind, limit: query.limit.clamp(1, MAX_LIMIT) };
+        if let Some(provider) = self.registry.for_link(&request.text) {
+            let found = async {
+                let provider = provider?;
+                let mut tracks = vec![provider.open_link(&request.text).await?];
+                let db = self.db.clone();
+                blocking(move || tracks::annotate(&db, &mut tracks).map(|()| tracks)).await
+            };
+            let answer = match found.await {
+                Ok(tracks) => Answer { provider: tracks[0].provider.clone(), results: tracks.into(), error: None },
+                Err(e) => Answer { provider: String::new(), results: SearchResults::default(), error: Some((&e).into()) },
+            };
+            if self.latest.load(Ordering::SeqCst) == ticket {
+                on_answer(answer);
+            }
+            return Ok(());
+        }
         let mut pending: FuturesUnordered<_> = self
             .registry
             .active()

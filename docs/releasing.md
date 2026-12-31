@@ -6,7 +6,7 @@
    ([phones.md](phones.md#build-the-android-app)). Use a `CARGO_HOME` and a
    project folder that do not contain your name: Rust writes both paths into the
    programs it makes.
-3. Draft a release with a new tag such as `v0.2.0`. Add the two files as
+3. Draft a release with a new tag such as `v0.3.0`. Add the two files as
    `Undertone-Windows.exe` and `Undertone-Android.apk`.
 4. Under **Actions › iPhone app**, run the workflow with that tag as the release.
    It builds the `.ipa` and adds it to the draft.

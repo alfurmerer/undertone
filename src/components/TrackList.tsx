@@ -355,6 +355,7 @@ function PlayGlyph({ track, onClick }: { track: Track; onClick: (e: MouseEvent) 
 export function AvailabilityBadge({ track }: { track: Track }) {
   if (track.availability === "preview") return <Badge title={t("The source only offers a short excerpt.")}>{t("Preview")}</Badge>;
   if (track.availability === "live") return <Badge>{t("Live")}</Badge>;
+  if (track.availability === "embedded") return <Badge title={t("Plays in the source's own player, which stays on screen.")}>{t("Video")}</Badge>;
   if (track.availability === "external") return <Badge title={t("Plays on the source's own site.")}>{t("Opens in browser")}</Badge>;
   return null;
 }

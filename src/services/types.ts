@@ -1,6 +1,6 @@
 // Mirrors of the Rust types that cross the boundary.
 
-export type Availability = "full" | "preview" | "live" | "external" | "unavailable";
+export type Availability = "full" | "preview" | "live" | "embedded" | "external" | "unavailable";
 
 export interface Track {
   id: number | null;
@@ -145,6 +145,22 @@ export interface StreamInfo {
   seekable: boolean;
 }
 
+/** What the source's own player should be doing. */
+export interface Embed {
+  id: number;
+  provider: string;
+  providerRef: string;
+  playing: boolean;
+  /** Goes up with every jump to another position. */
+  seeks: number;
+}
+
+/** What it says it is doing. */
+export type EmbedReport =
+  | { type: "now"; state: Snapshot["state"]; secs: number; durationSecs: number | null; byHand: boolean }
+  | { type: "finished" }
+  | { type: "failed"; message: string };
+
 export type Repeat = "off" | "all" | "one";
 
 export interface Snapshot {
@@ -167,6 +183,8 @@ export interface Snapshot {
   similarTo: string | null;
   findingSimilar: boolean;
   info: StreamInfo | null;
+  /** Set while the source's own player has the song. */
+  embed: Embed | null;
   outputDevice: string | null;
   outputRate: number | null;
 }
@@ -204,13 +222,14 @@ export interface Source {
   homepage: string;
   capabilities: {
     search: SearchKind[];
-    playback: "full" | "preview" | "external";
+    playback: "full" | "preview" | "embedded" | "external";
     downloads: boolean;
     discover: boolean;
     albums: boolean;
   };
   credentials: { key: string; label: string }[];
   setupUrl: string | null;
+  terms: [name: string, url: string][];
   offline: boolean;
   enabled: boolean;
   configured: boolean;

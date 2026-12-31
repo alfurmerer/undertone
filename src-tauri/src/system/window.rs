@@ -7,9 +7,10 @@
 use crate::app::App;
 use crate::error::Result;
 use crate::library::state;
-use crate::system::is_own_page;
+use crate::system::{is_own_page, open_outside};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use tauri::webview::NewWindowResponse;
 use tauri::window::{Color, Effect, EffectsBuilder};
 use tauri::{
     AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -76,10 +77,25 @@ pub fn open_main(handle: &AppHandle) {
     });
 }
 
+/// What both windows have in common. They share one browser, which only starts
+/// if they ask for the same.
+fn web_view<'a>(handle: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    let builder = WebviewWindowBuilder::new(handle, label, WebviewUrl::App(page.into()));
+    // Tauri's own choices, and: media keys belong to the queue, also while a
+    // source's own player has the song.
+    #[cfg(windows)]
+    let builder = builder.additional_browser_args(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling \
+         --autoplay-policy=no-user-gesture-required",
+    );
+    builder
+}
+
 pub fn create_main(handle: &AppHandle) -> Result<()> {
     let app = app(handle);
     let saved: Option<Placement> = state::get(&app.db, "window.main");
-    let window = WebviewWindowBuilder::new(handle, MAIN, WebviewUrl::App("index.html".into()))
+    let outside = handle.clone();
+    let window = web_view(handle, MAIN, "index.html")
         .title("Undertone")
         .inner_size(1180.0, 760.0)
         .min_inner_size(720.0, 480.0)
@@ -89,6 +105,10 @@ pub fn create_main(handle: &AppHandle) -> Result<()> {
         // Hidden until the page has drawn itself, which avoids a white flash.
         .visible(false)
         .on_navigation(is_own_page)
+        .on_new_window(move |url, _| {
+            open_outside(&outside, &url);
+            NewWindowResponse::Deny
+        })
         .center()
         .build()?;
     if let Some(p) = saved.filter(|p| is_visible(&window, p)) {
@@ -105,8 +125,10 @@ pub fn create_main(handle: &AppHandle) -> Result<()> {
     let events = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { .. } => save_main(&app, &events),
-        WindowEvent::Resized(_) if app.settings.get().general.minimize_to_tray => {
-            if events.is_minimized().unwrap_or(false) {
+        WindowEvent::Resized(_) => {
+            let minimized = events.is_minimized().unwrap_or(false);
+            app.player.set_minimized(minimized);
+            if minimized && app.settings.get().general.minimize_to_tray {
                 let _ = events.destroy();
             }
         }
@@ -163,7 +185,7 @@ pub fn open_mini(handle: &AppHandle) {
 fn create_mini(handle: &AppHandle) -> Result<()> {
     let app = app(handle);
     // The page sets the real size as soon as it knows its style.
-    let window = WebviewWindowBuilder::new(handle, MINI, WebviewUrl::App("mini.html".into()))
+    let window = web_view(handle, MINI, "mini.html")
         .title("Undertone mini player")
         .inner_size(360.0, 96.0)
         .decorations(false)

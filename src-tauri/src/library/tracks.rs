@@ -337,6 +337,25 @@ pub fn upsert_online(tx: &Transaction, t: &Track) -> Result<i64> {
         )?)
 }
 
+/// The ids a source knows its stored songs by.
+pub fn refs_of(db: &Database, provider: &str) -> Result<Vec<String>> {
+    db.read(|c| {
+        let mut rows = c.prepare("SELECT provider_ref FROM tracks WHERE provider = ?")?;
+        Ok(rows.query_map([provider], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?)
+    })
+}
+
+/// Clears what is known about an online song that its source took down. It
+/// keeps its place in playlists.
+pub fn forget_online(tx: &Transaction, provider: &str, provider_ref: &str) -> Result<()> {
+    tx.execute(
+        "UPDATE tracks SET title = 'Removed song', artist = '', art = NULL, availability = 'unavailable'
+         WHERE provider = ? AND provider_ref = ?",
+        [provider, provider_ref],
+    )?;
+    Ok(())
+}
+
 /// Resolves tracks sent by the UI to database ids, storing online ones first.
 pub fn ensure_ids(db: &Database, tracks: &[Track]) -> Result<Vec<i64>> {
     if tracks.iter().all(|t| t.id.is_some()) {

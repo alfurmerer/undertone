@@ -49,8 +49,9 @@ impl Similar {
     /// of a seed or of anything in `known`. The other seeds help out when the
     /// first has little left. Returns which seed led, and the songs.
     pub async fn find(&self, seeds: &[Track], known: &[Track], limit: usize) -> Result<(usize, Vec<Track>)> {
+        let (seeds, known): (Vec<_>, Vec<_>) = (seeds.iter().map(as_song).collect(), known.iter().map(as_song).collect());
         let Some(first) = seeds.first() else { return Ok((0, Vec::new())) };
-        let known: HashSet<String> = known.iter().chain(seeds).map(|t| title_key(&t.title)).collect();
+        let known: HashSet<String> = known.iter().chain(&seeds).map(|t| title_key(&t.title)).collect();
         let sources = self.registry.active();
         let mut found = Vec::new();
         let mut leader = 0;
@@ -163,8 +164,24 @@ fn loosen(wishes: &mut Vec<Named>) {
     wishes.extend(placed.into_iter().map(|(_, w)| w));
 }
 
+/// Videos are named after more than the song in them.
+fn as_song(t: &Track) -> Track {
+    if t.availability != Availability::Embedded {
+        return t.clone();
+    }
+    let Named { title, artist } = names::in_video(&t.title, &t.artist);
+    Track { title, artist, ..t.clone() }
+}
+
 fn fits(t: &Track, seed: &Track, known: &HashSet<String>, excerpts: bool) -> bool {
-    let playable = t.availability == Availability::Full || excerpts && t.availability == Availability::Preview;
+    let playable = match t.availability {
+        Availability::Full => true,
+        Availability::Preview => excerpts,
+        // It has to be watched, so only for those who chose to.
+        Availability::Embedded => seed.availability == Availability::Embedded,
+        _ => false,
+    };
+    let t = &as_song(t);
     // An unusually long or short song may lead to others like it.
     let (length, own) = (t.duration_ms.unwrap_or(SHORT_MS), seed.duration_ms.unwrap_or(SHORT_MS));
     let usual_length = (SHORT_MS.min(own / 2)..=LONG_MS.max(own * 2)).contains(&length);
@@ -175,14 +192,14 @@ fn fits(t: &Track, seed: &Track, known: &HashSet<String>, excerpts: bool) -> boo
 }
 
 fn distinct(found: &[Suggestion]) -> usize {
-    found.iter().map(|s| title_key(&s.track.title)).collect::<HashSet<_>>().len()
+    found.iter().map(|s| title_key(&as_song(&s.track).title)).collect::<HashSet<_>>().len()
 }
 
 /// The closest songs, each once, with the artists mixed.
 fn choose(mut found: Vec<Suggestion>, seed: &Track, limit: usize) -> Vec<Track> {
     found.sort_by(|a, b| b.closeness.total_cmp(&a.closeness));
     let mut titles = HashSet::new();
-    found.retain(|s| titles.insert(title_key(&s.track.title)));
+    found.retain(|s| titles.insert(title_key(&as_song(&s.track).title)));
 
     let mut by_artist: HashMap<String, usize> = HashMap::new();
     let (mut chosen, mut spare) = (Vec::new(), Vec::new());

@@ -25,7 +25,7 @@ type Access = "any" | "full" | "downloadable" | "lossless";
 
 const matchesAccess: Record<Access, (x: Track) => boolean> = {
   any: () => true,
-  full: (x) => x.availability === "full" || x.availability === "live",
+  full: (x) => x.availability === "full" || x.availability === "live" || x.availability === "embedded",
   downloadable: (x) => x.downloadable,
   lossless: (x) => isLossless(x.codec),
 };
@@ -169,7 +169,7 @@ function Failures({ failed }: { failed: SourceAnswer[] }) {
       {failed.map((a) => (
         <li key={a.provider} className="flex items-center gap-2 text-[13px] text-dim">
           <CircleAlert className="size-4 shrink-0" />
-          {sourceName(a.provider)}: {a.error!.message}
+          {a.provider && `${sourceName(a.provider)}: `}{a.error!.message}
         </li>
       ))}
     </ul>

@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ChevronDown, Ellipsis, Heart, ListMusic, Maximize2, Minimize2, Palette, PictureInPicture2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge, Cover, cx, IconButton } from "@/components/base";
+import { EmbedSlot } from "@/components/Embed";
 import { PlayButton, RepeatButton, SeekBar, ShuffleButton, SkipButtons, SpeedButton, Volume } from "@/components/Transport";
 import { usePhone, useUpright } from "@/hooks/usePhone";
 import { useAsync } from "@/hooks/useAsync";
@@ -34,7 +35,8 @@ export const toggleFullscreen = () => void setFullscreen(!useUi.getState().fulls
 
 export default function NowPlaying() {
   useLanguage();
-  const { track, info } = usePlayer();
+  const { track, info, embed } = usePlayer();
+  const embedded = embed !== null;
   const a = useSettings((s) => s.appearance);
   const fullscreen = useUi((s) => s.fullscreen);
   const look = a.nowPlaying;
@@ -47,7 +49,7 @@ export default function NowPlaying() {
   const moving = a.effects.backgroundMotion && a.motion !== "off";
   // A ring belongs around a disc; there is no second one beside it.
   const ringed = look.visualizer === "ring" && look.cover === "disc";
-  const visualizer = ringed ? "none" : look.visualizer;
+  const visualizer = ringed || embedded ? "none" : look.visualizer;
 
   const chooseLook = (e: React.MouseEvent) => {
     const tick = (on: boolean) => (on ? "  ✓" : "");
@@ -110,7 +112,11 @@ export default function NowPlaying() {
 
       <div className={cx("relative z-10 grid min-h-0 flex-1 items-center gap-x-[5vw] gap-y-6 px-[6vw]", center ? "place-items-center" : "grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
         <div className={cx("flex min-h-0 w-full justify-center", center && "flex-col items-center gap-7")}>
-          <Artwork ringed={ringed} upright={upright} small={upright && lines.length > 0} />
+          {embedded ? (
+            <EmbedSlot level={41} className={cx("aspect-video max-h-[56vh] min-h-52", center ? "w-[min(88vw,60rem)]" : "w-full")} />
+          ) : (
+            <Artwork ringed={ringed} upright={upright} small={upright && lines.length > 0} />
+          )}
           {center && track && <Title center />}
           {upright && lines.length > 0 && <Lyrics lines={lines} />}
         </div>

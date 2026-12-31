@@ -39,5 +39,5 @@ export function textsIn(file: string, source: string): Set<string> {
 export function backendTexts(source: string): Set<string> {
   // Tests at the end of a file hold sample data, not interface text.
   const code = source.split("#[cfg(test)]")[0]!;
-  return new Set([...code.matchAll(/(?:\bdescription: |\blabel: |\btitle: |\bshelf\()"([^"]+)"/g)].map((m) => m[1]!));
+  return new Set([...code.matchAll(/(?:\bdescription: |\blabel: |\btitle: |\bshelf\(|\n        \()"([^"]+)"/g)].map((m) => m[1]!));
 }

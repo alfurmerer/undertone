@@ -39,11 +39,22 @@ function SourceCard({ source }: { source: Source }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="mr-1 text-[16px] font-semibold">{source.name}</h3>
-            <Badge strong={can.playback === "full"}>{{ full: t("Full songs"), preview: t("Previews only"), external: t("Opens in browser") }[can.playback]}</Badge>
+            <Badge strong={can.playback === "full"}>{{ full: t("Full songs"), preview: t("Previews only"), embedded: t("Plays in its own player"), external: t("Opens in browser") }[can.playback]}</Badge>
             {can.downloads && <Badge>{t("Downloads where allowed")}</Badge>}
-            {credentials.length > 0 && !source.configured && <Badge>{t("Needs your own key")}</Badge>}
+            {credentials.length > 0 && !source.configured && <Badge>{can.playback === "embedded" ? t("Searching needs your own key") : t("Needs your own key")}</Badge>}
           </div>
           <p className="mt-1.5 max-w-prose text-dim">{t(source.description)}</p>
+          {source.terms.length > 0 && (
+            <p className="mt-1.5 max-w-prose text-[13px] text-dim">
+              {t("By turning it on you agree to:")}{" "}
+              {source.terms.map(([name, url], i) => (
+                <span key={url}>
+                  {i > 0 && " · "}
+                  <button type="button" className="underline underline-offset-2 hover:text-text" onClick={() => act(api.openPage(url))}>{t(name)}</button>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         <Switch label={source.name} on={source.enabled} onChange={(on) => change(api.enableSource(source.id, on))} disabled={source.id === "local"} />
       </div>

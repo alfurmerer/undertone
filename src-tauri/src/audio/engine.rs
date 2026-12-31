@@ -11,7 +11,7 @@ use super::source::{Locator, SourceOpener};
 use super::voice::{Pull, Voice, VoiceConfig};
 use crate::error::{Error, Result};
 use crossbeam_channel::{Receiver, Select, Sender, unbounded};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -30,7 +30,7 @@ pub struct PlayItem {
     pub gain: f32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PlayState {
     Stopped,

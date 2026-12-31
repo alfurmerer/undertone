@@ -24,7 +24,7 @@ pub struct CredentialField {
 #[serde(rename_all = "camelCase")]
 pub struct Capabilities {
     pub search: &'static [SearchKind],
-    /// "full", "preview" or "external".
+    /// "full", "preview", "embedded" or "external".
     pub playback: &'static str,
     pub downloads: bool,
     pub discover: bool,
@@ -44,6 +44,8 @@ pub struct ProviderInfo {
     /// Where to register for credentials.
     pub setup_url: Option<&'static str>,
     pub enabled_by_default: bool,
+    /// Pages of the provider's that using it means agreeing to.
+    pub terms: &'static [(&'static str, &'static str)],
     /// Works without the internet.
     pub offline: bool,
 }
@@ -154,6 +156,27 @@ pub trait Provider: Send + Sync {
 
     /// Finds the address of a track's audio.
     async fn resolve(&self, track: &Track) -> Result<Locator>;
+
+    /// Whether a text is a link to one of its songs.
+    fn is_link(&self, _text: &str) -> bool {
+        false
+    }
+
+    /// The song behind such a link. Works without credentials.
+    async fn open_link(&self, _link: &str) -> Result<Track> {
+        Err(self.unsupported("opening links"))
+    }
+
+    /// How many days its descriptions of songs may be kept before they have to
+    /// be asked for again.
+    fn keeps_days(&self) -> Option<i64> {
+        None
+    }
+
+    /// Describes songs again by their ids. Those that are gone are left out.
+    async fn describe(&self, _ids: &[String]) -> Result<Vec<Track>> {
+        Err(self.unsupported("describing songs"))
+    }
 
     async fn collection(&self, _collection: &Collection) -> Result<CollectionDetail> {
         Err(self.unsupported("opening collections"))

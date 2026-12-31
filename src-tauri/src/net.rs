@@ -36,12 +36,18 @@ impl Net {
         self.local_only.load(Ordering::Relaxed)
     }
 
-    fn client(&self) -> Result<&Client> {
+    /// Refuses in local-only mode.
+    pub fn check_online(&self) -> Result<()> {
         if self.is_local_only() {
             return Err(Error::NotAllowed(
                 "Local-only mode is on, so Undertone is not using the internet. You can turn it off in Settings, under Privacy.".into(),
             ));
         }
+        Ok(())
+    }
+
+    fn client(&self) -> Result<&Client> {
+        self.check_online()?;
         if let Some(client) = self.client.get() {
             return Ok(client);
         }

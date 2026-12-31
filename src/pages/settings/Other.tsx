@@ -146,7 +146,7 @@ export function PrivacySettings() {
     call.then(() => { toast(done); setRound((n) => n + 1); }, (e) => toast(errorText(e), "error"));
   return (
     <>
-      <p className="mb-5 max-w-prose text-dim text-pretty">{t("Undertone has no account, no ads and no usage tracking. It only contacts what you leave on: when you search, play or download, and for the albums on Home, Recommended and Discover.")}</p>
+      <p className="mb-5 max-w-prose text-dim text-pretty">{t("Undertone has no account, no ads of its own and no usage tracking. It only contacts what you leave on: when you search, play or download, and for the albums on Home, Recommended and Discover.")}</p>
       <Group title={t("Connections")}>
         <Toggle name={t("Local-only mode")} text={t("Makes no internet connections at all. Your files, playlists and history keep working.")} on={p.localOnly} onChange={(localOnly) => patch({ localOnly })} />
         <Toggle name={t("Ask ListenBrainz for similar songs")} text={t("Sends the title and artist of a song you play from search, nothing about you. When off, similar songs come from your library and sources only.")} on={p.askListeners} onChange={(askListeners) => patch({ askListeners })} />

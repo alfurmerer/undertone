@@ -27,6 +27,7 @@ pub static INFO: ProviderInfo = ProviderInfo {
     credentials: &[],
     setup_url: None,
     enabled_by_default: true,
+    terms: &[],
     offline: false,
 };
 

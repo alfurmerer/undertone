@@ -113,6 +113,8 @@ pub fn run() {
             commands::player::queue_remove,
             commands::player::queue_move,
             commands::player::queue_clear,
+            commands::player::embed_report,
+            commands::player::embed_stage,
             commands::player::toggle,
             commands::player::next,
             commands::player::previous,

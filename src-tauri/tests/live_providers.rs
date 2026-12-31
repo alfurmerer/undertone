@@ -279,3 +279,24 @@ fn recommended_albums() {
         assert!(!detail.tracks.is_empty());
     }
 }
+
+#[test]
+#[ignore]
+fn youtube_links() {
+    let live = live();
+    let link = "https://music.youtube.com/watch?v=dQw4w9WgXcQ";
+    assert!(live.registry.for_link(link).unwrap().is_err(), "off until the user turns it on");
+    live.registry.set_enabled("youtube", true).unwrap();
+    let youtube = live.registry.for_link(link).unwrap().unwrap();
+    let song = live.runtime.block_on(youtube.open_link(link)).unwrap();
+    println!("{} by {}", song.title, song.artist);
+    assert_eq!((song.artist.as_str(), song.availability), ("Rick Astley", Availability::Embedded));
+    assert!(live.runtime.block_on(youtube.open_link("https://youtu.be/zzzzzzzzzzz")).is_err());
+    let ids = ["dQw4w9WgXcQ".to_owned(), "zzzzzzzzzzz".to_owned()];
+    assert_eq!(live.runtime.block_on(youtube.describe(&ids)).unwrap().len(), 1);
+
+    // Without a key, what follows comes from the other sources.
+    let (_, next) = live.runtime.block_on(live.similar.find(&[song], &[], 6)).unwrap();
+    next.iter().for_each(|t| println!("  then {} by {} ({})", t.title, t.artist, t.provider));
+    assert!(next.len() >= 3);
+}
