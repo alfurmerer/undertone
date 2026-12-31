@@ -105,8 +105,8 @@ a second.
 
 ## Security
 
-Found a hole? Please report it privately, through **Security › Report a
-vulnerability** on GitHub, rather than in an open issue.
+Found a hole? Please open an issue that only says so, without details, and they
+can be shared in private from there.
 
 ## License
 
