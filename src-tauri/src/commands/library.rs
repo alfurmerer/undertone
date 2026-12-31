@@ -71,8 +71,8 @@ pub fn library_duplicates(app: AppState) -> Result<Vec<Vec<Track>>> {
 }
 
 #[command(async)]
-pub fn library_stats(app: AppState, days: i64) -> Result<Stats> {
-    history::stats(&app.db, days.clamp(1, 366))
+pub fn library_stats(app: AppState, days: i64, offset: i64) -> Result<Stats> {
+    history::stats(&app.db, days, offset)
 }
 
 #[command(async)]

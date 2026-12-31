@@ -26,7 +26,105 @@ float ridge(float x) { return noise(vec2(x, 1.7)) * 0.6 + noise(vec2(x * 2.7, 4.
 const HUE = `
 vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }`;
 
+// A dark studio with a few soft lamps, as seen in something shiny. The edges
+// of the lamps split into colours a little, as they do in thick glass.
+const STUDIO = `
+float lamps(vec3 r) {
+  float top = smoothstep(0.18, 0.92, r.y + 0.22 * r.x);
+  float at = r.x - 0.35 * r.y;
+  float side = exp(-pow((at - 0.80) * 7.5, 2.0)) + 0.35 * exp(-pow((at + 0.86) * 9.0, 2.0));
+  float low = smoothstep(0.40, 0.95, -r.y * 0.9 - r.x * 0.45);
+  return top * 0.60 + side * 0.80 + low * 0.20;
+}
+vec3 studio(vec3 r) {
+  vec3 split = vec3(0.009, 0.0, -0.009);
+  return vec3(lamps(r + split.xyy), lamps(r), lamps(r + split.zyy));
+}`;
+
 export const SCENERY = {
+  liquid: `${STUDIO}
+float surface(vec2 q, float t) {
+  // Folding space over itself a few times makes slow, thick currents.
+  for (int i = 0; i < 5; i++) {
+    float k = float(i);
+    q += vec2(sin(q.y * 1.35 + t + k * 1.9), cos(q.x * 1.2 - t * 0.8 + k * 2.6)) * 0.62 / (1.0 + k * 0.22);
+  }
+  return sin(q.x * 1.9) * cos(q.y * 1.5) * 0.8 + 0.2 * sin(q.x * 1.1 + q.y * 2.4 + t);
+}
+vec3 scene(vec2 uv, vec2 p) {
+  float t = time * 0.045;
+  vec2 q = p * 3.0 + vec2(1.7, 0.4), e = vec2(0.008, 0.0);
+  float h = surface(q, t);
+  vec2 slope = vec2(surface(q + e.xy, t) - h, surface(q + e.yx, t) - h) / e.x;
+  vec3 n = normalize(vec3(-slope * (0.40 + bass * 0.08), 1.0));
+  vec3 r = reflect(normalize(vec3(p * 0.45, -1.0)), n);
+  vec3 c = studio(r) + 0.05 * pow(1.0 - n.z, 1.5) + 0.010;
+  // Valleys are darker, which gives the folds their depth.
+  c *= 0.22 + 0.78 * smoothstep(-0.95, 0.6, h);
+  return c * (0.88 + level * 0.18);
+}`,
+
+  silk: `
+float folds(vec2 q, float t) {
+  float a = sin(q.x * 0.9 + 1.5 * sin(q.y * 0.6 + t) + t * 0.6);
+  float b = sin(q.x * 2.1 - q.y * 0.8 + 1.6 * a - t * 0.8);
+  float c = sin(q.x * 3.7 + q.y * 1.3 + 1.9 * b + t);
+  return a * 0.50 + b * 0.32 + c * 0.13;
+}
+vec3 scene(vec2 uv, vec2 p) {
+  float t = time * 0.05;
+  vec2 q = p * mat2(0.80, 0.60, -0.60, 0.80) * 3.1, e = vec2(0.01, 0.0);
+  float h = folds(q, t);
+  vec2 slope = vec2(folds(q + e.xy, t) - h, folds(q + e.yx, t) - h) / e.x;
+  vec3 n = normalize(vec3(-slope * (0.80 + bass * 0.12), 1.0));
+  vec3 lamp = normalize(vec3(-0.62, 0.50, 0.60)), back = normalize(vec3(0.75, -0.35, 0.55));
+  float soft = max(dot(n, lamp), 0.0);
+  // Cloth shines along its threads: wide across a fold, thin along it.
+  float shine = pow(max(dot(n, normalize(lamp + vec3(0.0, 0.0, 1.0))), 0.0), 26.0);
+  float other = pow(max(dot(n, normalize(back + vec3(0.0, 0.0, 1.0))), 0.0), 30.0);
+  vec3 c = vec3(0.010) + vec3(0.15, 0.152, 0.158) * soft * soft + vec3(0.60, 0.605, 0.615) * shine * (0.8 + level * 0.3);
+  c += mix(vec3(0.15, 0.158, 0.172), vec3(0.17, 0.16, 0.155), uv.x) * other;
+  return c * (0.30 + 0.70 * smoothstep(-0.8, 0.5, h));
+}`,
+
+  mercury: `${STUDIO}
+vec3 drop(float k, float t) {
+  return vec3(1.15 * sin(t * (0.31 + k * 0.07) + k * 2.4), 0.62 * cos(t * (0.27 + k * 0.05) + k * 1.7), 0.42 * sin(t * 0.23 + k * 3.1));
+}
+float shape(vec3 at, float t) {
+  float d = 10.0;
+  for (int i = 0; i < 6; i++) {
+    float k = float(i);
+    float ball = length(at - drop(k, t)) - (0.40 - k * 0.042) * (1.0 + bass * 0.07);
+    // Drops that come close reach for each other and melt together.
+    float h = clamp(0.5 + 0.5 * (d - ball) / 0.42, 0.0, 1.0);
+    d = mix(d, ball, h) - 0.42 * h * (1.0 - h);
+  }
+  return d;
+}
+vec3 scene(vec2 uv, vec2 p) {
+  float t = time * 0.30;
+  vec3 eye = vec3(0.0, 0.0, 3.0), ray = normalize(vec3(p, -1.55));
+  vec3 c = vec3(0.020, 0.021, 0.024) + 0.055 * exp(-dot(p - vec2(-0.3, 0.45), p - vec2(-0.3, 0.45)) * 2.2);
+  float far = 1.2, d = 0.0, near = 9.0;
+  for (int i = 0; i < 34; i++) {
+    d = shape(eye + ray * far, t);
+    near = min(near, d);
+    if (d < 0.004 || far > 5.0) break;
+    far += d * 0.92;
+  }
+  if (d < 0.02) {
+    vec3 at = eye + ray * far;
+    vec2 e = vec2(0.004, 0.0);
+    vec3 n = normalize(vec3(shape(at + e.xyy, t), shape(at + e.yxy, t), shape(at + e.yyx, t)) - d);
+    vec3 r = reflect(ray, n);
+    float rim = pow(1.0 - max(dot(n, -ray), 0.0), 3.0);
+    c = studio(r) * 0.9 + vec3(0.022) + vec3(0.30, 0.31, 0.34) * min(rim, 0.55);
+    c *= 0.55 + 0.45 * smoothstep(-0.9, 0.6, n.y);
+  } else c += 0.045 * exp(-near * 9.0);
+  return c * (0.92 + level * 0.14);
+}`,
+
   cosmos: `${STARS}
 vec3 scene(vec2 uv, vec2 p) {
   float t = time * 0.012;

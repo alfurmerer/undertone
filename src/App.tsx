@@ -7,9 +7,11 @@ import { EmbedLayer, EmbedSlot } from "@/components/Embed";
 import { MenuLayer } from "@/components/Menu";
 import { Toasts } from "@/components/Toasts";
 import { usePhone } from "@/hooks/usePhone";
+import { useShine } from "@/hooks/useShine";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { plural, t, useLanguage } from "@/i18n";
 import { Backdrop } from "@/layouts/Backdrop";
+import { Islands, keepWindow } from "@/layouts/Islands";
 import { PageView } from "@/layouts/PageView";
 import { PhoneShell } from "@/layouts/Phone";
 import { PlayerBar } from "@/layouts/PlayerBar";
@@ -18,7 +20,7 @@ import { Sidebar } from "@/layouts/Sidebar";
 import { TopBar } from "@/layouts/TopBar";
 import { api, errorText } from "@/services/api";
 import { usePlayer } from "@/stores/player";
-import { useSettings } from "@/stores/settings";
+import { isMobile, useSettings } from "@/stores/settings";
 import { toast, useUi } from "@/stores/ui";
 
 const NowPlaying = lazy(() => import("@/pages/NowPlaying"));
@@ -28,17 +30,20 @@ export function App() {
   useShortcuts();
   useFileDrop();
   const phone = usePhone();
-  const sidebar = useSettings((s) => s.appearance.sidebar);
+  const { sidebar, interface: material } = useSettings((s) => s.appearance);
+  const glass = material === "glass";
+  const islands = material === "islands" && !isMobile();
+  useShine(material !== "classic");
   const embedded = usePlayer((s) => s.embed !== null);
   const { queueOpen, nowPlaying, dropping } = useUi();
   return (
     <>
-      <Backdrop />
-      {phone ? <PhoneShell /> : (
-      <div className="flex h-full flex-col gap-2.5 p-2.5 pt-[max(0.625rem,var(--safe-top))] pb-[max(0.625rem,var(--safe-bottom))]">
+      {!islands && <Backdrop />}
+      {islands ? <Islands /> : phone ? <PhoneShell /> : (
+      <div className={cx("flex h-full flex-col gap-2.5 p-2.5 pt-[max(0.625rem,var(--safe-top))] pb-[max(0.625rem,var(--safe-bottom))]", glass && "gap-3! p-3!")}>
         <div className="flex min-h-0 flex-1 gap-2.5">
           {sidebar !== "hidden" && <Sidebar />}
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className={cx("flex min-w-0 flex-1 flex-col", glass && "glass pane overflow-hidden")}>
             <TopBar />
             <PageView />
           </div>
@@ -53,8 +58,8 @@ export function App() {
         <PlayerBar />
       </div>
       )}
-      {nowPlaying && <Suspense><NowPlaying /></Suspense>}
-      {phone && queueOpen && <QueuePanel />}
+      {nowPlaying && <Suspense>{islands ? <div className="contents" onMouseDown={keepWindow}><NowPlaying /></div> : <NowPlaying />}</Suspense>}
+      {phone && !islands && queueOpen && <QueuePanel />}
       {dropping && (
         <div className="pop-in pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-xl border-2 border-dashed border-accent bg-base/80">
           <div className="text-center">

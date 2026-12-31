@@ -103,6 +103,21 @@ fn seed(genre: &str, period: i64, round: u32) -> u64 {
     genre.bytes().fold(scramble(period as u64 ^ ((round as u64) << 40)), |h, b| scramble(h ^ b as u64))
 }
 
+/// Words that keep an album out of the recommendations. Open archives take
+/// uploads from anyone, and nobody asked to see these on their first page.
+/// Searching still finds everything.
+const UNWELCOME: &[&str] = &[
+    "anal", "bukkake", "coon", "cunt", "cunts", "dyke", "fag", "faggot", "faggots", "fags", "gangbang", "gook",
+    "hentai", "hitler", "incest", "jizz", "kike", "kkk", "milf", "nazi", "nazis", "nigga", "niggas", "nigger", "niggers",
+    "paki", "pedo", "porn", "porno", "pornstar", "pornstars", "pussy", "rape", "raped", "rapist", "retard",
+    "shemale", "slut", "sluts", "spic", "tranny", "wetback", "whore", "whores", "xxx",
+];
+
+fn welcome(c: &Collection) -> bool {
+    let text = format!("{} {}", c.title, c.subtitle).to_lowercase();
+    !text.split(|ch: char| !ch.is_alphanumeric()).any(|word| UNWELCOME.contains(&word))
+}
+
 /// Draws a row from what the sources offer: every source gets its turn,
 /// nothing appears twice, and what was shown last time goes to the back.
 fn choose(pools: Vec<Vec<Collection>>, last: &[Collection], seed: u64) -> Vec<Collection> {
@@ -111,6 +126,7 @@ fn choose(pools: Vec<Vec<Collection>>, last: &[Collection], seed: u64) -> Vec<Co
     let mut pools: Vec<_> = pools
         .into_iter()
         .map(|mut pool| {
+            pool.retain(welcome);
             rng.shuffle(&mut pool);
             pool.sort_by_key(|c| shown.contains(c.provider_ref.as_str()));
             pool.into_iter()
@@ -220,7 +236,8 @@ impl Recommender {
             && saved.sources == names
             && !again
         {
-            return Ok(saved.collections.clone());
+            // Rows kept by an older version were not looked through.
+            return Ok(saved.collections.iter().filter(|c| welcome(c)).cloned().collect());
         }
 
         let named = (genre.id != POPULAR.id).then_some(genre);
@@ -349,6 +366,17 @@ mod tests {
         assert_eq!(row, choose(pools(), &[], 7));
         let next = choose(pools(), &row, 8);
         assert!(next.iter().all(|c| !row.contains(c)), "albums from last time came back");
+    }
+
+    #[test]
+    fn offensive_titles_stay_out() {
+        let named = |title: &str| Collection { title: title.into(), ..album("a", 1) };
+        assert!(!welcome(&named("21 Creamy PORN Stars")));
+        assert!(!welcome(&named("untitled (fag)")));
+        // Only whole words count.
+        assert!(welcome(&named("Scunthorpe Analogue Cumulus")));
+        let row = choose(vec![vec![named("Porno"), album("a", 2)]], &[], 1);
+        assert_eq!(row.len(), 1);
     }
 
     #[test]

@@ -1,13 +1,13 @@
 # Undertone
 
 A small, fast music player for **Windows, Android and iPhone**. It plays your own
-files first, finds more online, recommends albums, and lets you choose the view
-behind it: a black hole, falling snow, the cosmos, or plain black.
+files first, finds more online and recommends albums. It is made of liquid glass,
+or plain panels if you prefer, or no window at all: just islands on your desktop.
 
 **[Website](https://alfurmerer.github.io/undertone)** ·
 **[Download](https://github.com/alfurmerer/undertone/releases/latest)**
 
-![The Home page in front of the cosmos background](site/img/cosmos.jpg)
+![The Home page in the Liquid Glass interface](site/img/glass.jpg)
 
 | | |
 | --- | --- |
@@ -47,10 +47,18 @@ searching YouTube by name need a key of your own:
   YouTube's own player.
 - **Downloads** only where the source allows them, with pause, resume, retry and
   file name templates. Files are saved as offered and never converted.
-- **Backgrounds**: cosmos, stars, snow, black hole, rainbow, rain, sunset, ocean,
+- **Three interfaces**: Liquid Glass, frosted panes over a slow silver fluid;
+  Classic, the calm original; and on Windows Floating Islands, where every panel
+  lies on the desktop by itself and one key shows or hides them all.
+- **A Home page that knows you**: it greets you by name, differently each time, in
+  a font you pick, with greetings of your own and a surprise now and then.
+- **Statistics**: listening time by day, hour and weekday, and your most played
+  artists, albums, songs and genres.
+- **Backgrounds**: liquid chrome, black silk, mercury, cosmos, stars, snow, black hole, rainbow, rain, sunset, ocean,
   fireflies, synthwave, city lights, all black, the cover of the song, gradients,
   and visualizers. Accents in any color, from the cover, or in all of them.
-- **Now Playing** with eight visualizers, timed lyrics and full screen.
+- **Now Playing** with eight visualizers, timed lyrics and full screen, and a
+  page of its own for the visualizers.
 - **Mini player** made of glass, in four shapes (Windows).
 - **Private**: no account, no ads of its own and no tracking. Pages, scripts and
   pictures from anywhere else are blocked; YouTube's player is the one exception,
@@ -119,4 +127,6 @@ can be shared in private from there.
 
 ## License
 
-[MIT](LICENSE). The typeface is Hanken Grotesk, under the SIL Open Font License.
+[MIT](LICENSE). The typeface is Hanken Grotesk. The welcome can also use Fraunces,
+Instrument Serif, Space Grotesk, Unbounded, Caveat and JetBrains Mono. All are
+under the SIL Open Font License.

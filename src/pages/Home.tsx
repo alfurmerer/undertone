@@ -1,17 +1,20 @@
 import {
   AudioLines, CalendarDays, Flame, FolderPlus, Heart, History, Link2, Play, Radio, Shuffle, WandSparkles,
 } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
+import { type CSSProperties, type ReactNode, useEffect } from "react";
+import { Bars } from "@/components/Bars";
 import { AlbumCard, ArtistCard, CollectionCard, PlaylistCard, Shelf } from "@/components/Card";
 import { Button, Cover, cx, PlayingBars } from "@/components/base";
 import { GenreGrid, GenreTile } from "@/components/GenreTile";
-import { joined, PageTitle, PlayButtons } from "@/components/page";
+import { Greeting, useWelcomeFont } from "@/components/Greeting";
+import { joined, PlayButtons } from "@/components/page";
 import { StaticTrackList } from "@/components/TrackList";
 import { useAsync } from "@/hooks/useAsync";
-import { plural, t } from "@/i18n";
+import { plural, t, useLanguage } from "@/i18n";
 import { addFolders, addMusicFolder, playRow, sameTrack } from "@/services/actions";
 import { api } from "@/services/api";
 import { longDuration } from "@/services/format";
+import { periods } from "@/services/listening";
 import type { Album, Stats, Track, Tracks } from "@/services/types";
 import { useLibrary } from "@/stores/library";
 import { go } from "@/stores/nav";
@@ -117,13 +120,19 @@ export default function Home() {
     ),
     stats: data.stats.plays > 0 && <Listening key="stats" stats={data.stats} />,
   };
-  const hour = new Date().getHours();
   return (
-    <>
-      <PageTitle>{hour < 5 ? t("Still up?") : hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening")}</PageTitle>
+    <Headings>
+      <Greeting />
       {homeOrder.filter((id) => !homeHidden.includes(id)).map((id) => sections[id])}
-    </>
+    </Headings>
   );
+}
+
+/** Gives every heading on Home the font of the welcome, if that is wanted. */
+function Headings({ children }: { children: ReactNode }) {
+  const welcome = useSettings((s) => s.appearance.welcome);
+  const family = useWelcomeFont(welcome);
+  return <div className={cx(welcome.everywhere && "[&_h2]:font-(family-name:--heading)", welcome.everywhere && welcome.font === "instrument" && "[&_h2]:text-2xl! [&_h2]:font-normal!")} style={{ "--heading": family } as CSSProperties}>{children}</div>;
 }
 
 /** One press to have something playing. */
@@ -224,24 +233,16 @@ function Tile({ track, tracks, index }: { track: Track; tracks: Tracks; index: n
 }
 
 function Listening({ stats }: { stats: Stats }) {
-  const most = Math.max(...stats.daily, 1);
-  const today = new Date();
+  const language = useLanguage();
   return (
     <section className="glass mb-9 p-6">
-      <h2 className="text-xl font-bold">{t("Your last 30 days")}</h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-bold">{t("Your last 30 days")}</h2>
+        <Button look="ghost" onClick={() => go({ page: "statistics" })}>{t("All statistics")}</Button>
+      </div>
       <p className="mt-1 text-dim">{joined(plural(stats.plays, "{n} song played", "{n} songs played"), longDuration(stats.msPlayed))}</p>
       <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[3fr_2fr]">
-        <div className="flex h-28 items-end gap-1" role="img" aria-label={t("Songs played per day")}>
-          {stats.daily.map((n, i) => {
-            const day = new Date(today);
-            day.setDate(today.getDate() - (stats.daily.length - 1 - i));
-            return (
-              <span key={i} title={`${day.toLocaleDateString(undefined, { day: "numeric", month: "short" })}: ${n}`} className="flex h-full flex-1 items-end">
-                <span className={cx("w-full rounded-sm", n ? "bg-accent" : "bg-line")} style={{ height: n ? `${Math.max(6, (n / most) * 100)}%` : 2 }} />
-              </span>
-            );
-          })}
-        </div>
+        <Bars label={t("Listening time")} bars={periods(stats.daily, new Date(), language)} format={longDuration} height={112} />
         <ol className="space-y-1.5">
           {stats.topArtists.slice(0, 5).map(([name, plays]) => (
             <li key={name} className="flex justify-between gap-4">
@@ -261,10 +262,11 @@ function Welcome() {
   const scan = useUi((s) => s.scan);
   const dirs = settings.general.libraryDirs;
   return (
-    <>
+    <Headings>
+      <Greeting />
       <div className="glass mb-9 px-[clamp(1.5rem,5vw,4rem)] py-[clamp(2rem,6vh,4rem)]">
         <AudioLines className="size-11 text-accent" strokeWidth={1.6} />
-        <h1 className="mt-5 text-4xl font-bold tracking-tight text-balance">{t("Bring your music in")}</h1>
+        <h2 className="mt-5 text-4xl font-bold tracking-tight text-balance">{t("Bring your music in")}</h2>
         <p className="mt-3 max-w-prose text-[15px] text-dim text-pretty">
           {dirs.length && !isMobile() ? t("No songs were found in the folders you added. Add another one, or start with something online.") : isMobile() ? PHONE_MUSIC() : t("Undertone plays the files you own. Choose the folder they are in: nothing is moved, copied or uploaded.")}
         </p>
@@ -284,6 +286,6 @@ function Welcome() {
         </div>
       </div>
       <Recommendations />
-    </>
+    </Headings>
   );
 }

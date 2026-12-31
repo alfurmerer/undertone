@@ -99,13 +99,15 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 export function WindowButtons() {
+  // Floating panels have no size of their own to enlarge.
+  const islands = useSettings((s) => s.appearance.interface === "islands");
   if (isMobile()) return null;
   const window = getCurrentWindow();
   const buttons = [
     { label: t("Minimize"), icon: <Minus className="size-4" />, run: () => window.minimize() },
-    { label: t("Maximize"), icon: <Square className="size-3" />, run: () => window.toggleMaximize() },
+    { label: t("Maximize"), icon: <Square className="size-3" />, run: () => window.toggleMaximize(), max: true },
     { label: t("Close"), icon: <X className="size-4" />, run: () => window.close(), close: true },
-  ];
+  ].filter((b) => !islands || !b.max);
   return (
     <div className="ml-1 flex h-full">
       {buttons.map((b) => (

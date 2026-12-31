@@ -3,7 +3,7 @@
 use super::config::Settings;
 use crate::error::{Error, Result};
 use crate::system::filesystem::write_atomic;
-use parking_lot::RwLock;
+use parking_lot::{Mutex, RwLock};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,6 +11,9 @@ use std::sync::Arc;
 pub struct SettingsStore {
     path: PathBuf,
     current: RwLock<Arc<Settings>>,
+    /// Held while patching: both windows may save at the same moment, and
+    /// neither change may be lost.
+    patching: Mutex<()>,
 }
 
 impl SettingsStore {
@@ -25,7 +28,7 @@ impl SettingsStore {
             }),
             Err(_) => Settings::default(),
         };
-        Self { path, current: RwLock::new(Arc::new(settings.normalised())) }
+        Self { path, current: RwLock::new(Arc::new(settings.normalised())), patching: Mutex::new(()) }
     }
 
     pub fn get(&self) -> Arc<Settings> {
@@ -43,6 +46,7 @@ impl SettingsStore {
 
     /// Applies a partial JSON object, e.g. `{ "audio": { "crossfadeSecs": 4 } }`.
     pub fn patch(&self, patch: Value) -> Result<Arc<Settings>> {
+        let _one_at_a_time = self.patching.lock();
         let mut merged = serde_json::to_value(&*self.get())?;
         merge(&mut merged, patch);
         let settings: Settings = serde_json::from_value(merged)
@@ -89,6 +93,19 @@ mod tests {
         assert_eq!(again.audio.crossfade_secs, 3.0);
         assert_eq!(again.appearance["x"], json!({ "y": 1, "z": 2 }));
         assert_eq!(again.audio.replay_gain, Settings::default().audio.replay_gain);
+    }
+
+    #[test]
+    fn patches_at_the_same_moment_are_all_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::load(dir.path().join("settings.toml"));
+        std::thread::scope(|s| {
+            for i in 0..8 {
+                let store = &store;
+                s.spawn(move || store.patch(json!({ "appearance": { format!("k{i}"): i } })).unwrap());
+            }
+        });
+        assert!((0..8).all(|i| store.get().appearance.get(format!("k{i}").as_str()).is_some()));
     }
 
     #[test]

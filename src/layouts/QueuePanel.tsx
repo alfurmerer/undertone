@@ -67,7 +67,7 @@ export function QueuePanel() {
   };
 
   return (
-    <aside aria-label={t("Queue")} className={cx("rise-in flex flex-col overflow-hidden", phone ? "fixed inset-0 z-50 bg-base pt-(--safe-top) pb-(--safe-bottom)" : "glass min-h-0 flex-1")}>
+    <aside aria-label={t("Queue")} className={cx("rise-in flex flex-col overflow-hidden", phone ? "fixed inset-0 z-50 bg-base pt-(--safe-top) pb-(--safe-bottom)" : "glass pane min-h-0 flex-1")}>
       <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-4.5">
         <h2 className="text-[16px] font-bold">{t("Queue")}</h2>
         <span className="mr-auto ml-1.5 text-[13px] text-dim">{queueLength > 0 && plural(queueLength, "{n} song", "{n} songs")}</span>

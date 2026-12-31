@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, RotateCcw, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { BackgroundPicker } from "@/components/BackgroundPicker";
 import { Button, cx, IconButton, Range, Segmented, Select } from "@/components/base";
@@ -7,16 +7,21 @@ import { t } from "@/i18n";
 import { PAGE_INFO } from "@/layouts/Sidebar";
 import { api } from "@/services/api";
 import { act } from "@/stores/player";
-import { deletePreset, isMobile, patchAppearance, resetAppearance, useSettings } from "@/stores/settings";
+import { chooseInterface, deletePreset, isMobile, patchAppearance, resetAppearance, useSettings } from "@/stores/settings";
 import { openDialog } from "@/stores/ui";
-import { BUILT_IN, type HomeSection, type PageId, VISUALIZERS } from "@/themes/appearance";
+import { BUILT_IN, type HomeSection, type Interface, type PageId, VISUALIZERS } from "@/themes/appearance";
+import { KeyField } from "@/components/ToggleKey";
+import { useStills } from "@/visualizers/stills";
 import { Group, Row, Toggle } from "./parts";
+import { WelcomeRows } from "./Welcome";
 
 const ACCENTS = ["#74d8c4", "#8fd0ff", "#a7b8ff", "#f2a7c3", "#ff9d66", "#f3cf6b", "#a8d672", "#e9ecec"];
 
 export function AppearanceSettings() {
   const a = useSettings((s) => s.appearance);
-  const saved = useSettings((s) => s.settings.appearance);
+  const islands = a.interface === "islands" && !isMobile();
+  // The other interface's look and the listener's name are not part of this one.
+  const { kept: _, welcome: __, islands: ___, ...saved } = useSettings((s) => s.settings.appearance);
   const presets = useSettings((s) => s.presets).filter((p) => p.kind === "look");
   const effect = (key: keyof typeof a.effects, name: string, text?: string) => (
     <Toggle name={name} text={text} on={a.effects[key]} onChange={(on) => patchAppearance({ effects: { [key]: on } })} />
@@ -25,6 +30,27 @@ export function AppearanceSettings() {
 
   return (
     <>
+      <section className="mb-8">
+        <h2 className="text-lg font-bold">{t("Interface")}</h2>
+        <p className="mt-0.5 max-w-prose text-dim">{t("Each one remembers its own colors and background.")}</p>
+        <div role="radiogroup" aria-label={t("Interface")} className={cx("mt-3 grid gap-3", isMobile() ? "grid-cols-2" : "grid-cols-3")}>
+          <Material id="glass" name={t("Liquid Glass")} text={t("Frosted panes floating over a slow, silver fluid.")} />
+          <Material id="classic" name={t("Classic")} text={t("The original look: calm, flat panels.")} />
+          {!isMobile() && <Material id="islands" name={t("Floating Islands")} text={t("No window at all: every panel floats on your desktop, where you put it.")} />}
+        </div>
+        {islands && (
+          <div className="glass mt-3 divide-y divide-line rounded-lg!">
+            <Row name={t("Toggle key")} text={t("Shows and hides Undertone from any program.")}>
+              <KeyField />
+              {a.islands.key && <IconButton size={32} label={t("Remove the key")} onClick={() => patchAppearance({ islands: { key: "" } })}><X className="size-4" /></IconButton>}
+            </Row>
+            <Toggle name={t("Stay in front of other windows")} on={a.islands.onTop} onChange={(onTop) => patchAppearance({ islands: { onTop } })} />
+            <Row name={t("Position of the panels")} text={t("Drag a panel by its top edge to move it, and by its corner to resize it.")}>
+              <Button icon={<RotateCcw className="size-4" />} onClick={() => patchAppearance({ islands: { places: { side: [], main: [], queue: [], player: [] } } })}>{t("Put them back")}</Button>
+            </Row>
+          </div>
+        )}
+      </section>
       <section className="mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">{t("Looks")}</h2>
@@ -52,6 +78,8 @@ export function AppearanceSettings() {
         </div>
       </section>
 
+      <Group title={t("Welcome on Home")}><WelcomeRows /></Group>
+
       <Group title={t("Colors")}>
         <Row name={t("Theme")}>
           <Segmented label={t("Theme")} value={a.theme} onChange={(theme) => patchAppearance({ theme })} choices={[{ id: "dark", name: t("Dark") }, { id: "light", name: t("Light") }, { id: "system", name: t("Like Windows") }]} />
@@ -70,9 +98,9 @@ export function AppearanceSettings() {
       </Group>
 
       <Group title={t("Background")}>
-        <Row stacked name={t("Shows")} text={a.background === "reactive" ? t("Moves with the music and rests when it stops.") : a.background === "scene" ? t("Drifts by itself and leans into the music.") : undefined}>
+        {!islands && <Row stacked name={t("Shows")} text={a.background === "reactive" ? t("Moves with the music and rests when it stops.") : a.background === "scene" ? t("Drifts by itself and leans into the music.") : undefined}>
           <BackgroundPicker />
-        </Row>
+        </Row>}
         {(a.background === "plain" || a.background === "gradient") && (
           <Row name={t("Base color")}><ColorField label={t("Base color")} value={a.backgroundColor} onChange={(backgroundColor) => patchAppearance({ backgroundColor })} /></Row>
         )}
@@ -89,7 +117,7 @@ export function AppearanceSettings() {
             <span className="w-11 text-right text-dim tabular-nums">{a.panelOpacity}%</span>
           </Row>
         )}
-        {!isMobile() && <Row name={t("Window glass")} text={t("Lets the desktop shine through the whole window. Needs Windows 11, and a little more graphics power.")}>
+        {!isMobile() && !islands && <Row name={t("Window glass")} text={t("Lets the desktop shine through the whole window. Needs Windows 11, and a little more graphics power.")}>
           <Segmented label={t("Window glass")} value={a.windowMaterial} onChange={(windowMaterial) => patchAppearance({ windowMaterial })} choices={[{ id: "none", name: t("Off") }, { id: "mica", name: "Mica" }, { id: "acrylic", name: t("Acrylic") }]} />
         </Row>}
       </Group>
@@ -168,6 +196,47 @@ export function AppearanceSettings() {
         <Toggle name={t("Always on top")} on={a.mini.onTop} onChange={(onTop) => patchAppearance({ mini: { onTop } })} />
       </Group>}
     </>
+  );
+}
+
+/** One of the interfaces, drawn as a tiny window. */
+function Material({ id, name, text }: { id: Interface; name: string; text: string }) {
+  const pictures = useStills(["liquid"]);
+  const glass = id === "glass";
+  const part = glass
+    ? "border border-white/25 bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/.35)] backdrop-blur-[5px]"
+    : "border border-white/8 bg-[#152025]";
+  const on = useSettings((s) => s.appearance.interface === id);
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={() => chooseInterface(id)} className="group/tile min-w-0 text-left">
+      <span className={cx("relative block h-36 overflow-hidden rounded-lg border-2 transition-colors", on ? "border-accent" : "border-line group-hover/tile:border-faint")}>
+        {id === "islands" ? <Desktop /> : (
+          <span className="absolute inset-0" style={glass ? { background: `#060708 ${pictures.liquid ? `url("${pictures.liquid}") center / cover` : ""}` } : { background: "radial-gradient(80% 90% at 15% 10%, #1b4a50, transparent), #0b1013" }}>
+            <span className={cx("absolute top-3 bottom-12 left-3 w-[22%]", part, glass ? "rounded-[12px]" : "rounded-[7px]")} />
+            <span className={cx("absolute top-3 right-3 bottom-12 left-[calc(22%+20px)]", part, glass ? "rounded-[12px]" : "rounded-[7px]")} />
+            <span className={cx("absolute bottom-3 h-7", part, glass ? "inset-x-[14%] rounded-full" : "inset-x-3 rounded-[7px]")}>
+              <span className={cx("absolute top-1/2 left-1/2 size-4 -translate-1/2 rounded-full", glass ? "bg-white" : "bg-[#74d8c4]")} />
+            </span>
+          </span>
+        )}
+        {on && <span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-ink"><Check className="size-3.5" strokeWidth={3} /></span>}
+      </span>
+      <span className="mt-2 block font-semibold">{name}</span>
+      <span className="block text-[13px] text-dim text-pretty">{text}</span>
+    </button>
+  );
+}
+
+/** A desktop with panels scattered over it. */
+function Desktop() {
+  const part = "absolute rounded-[9px] border border-white/25 bg-[#101216]/85 shadow-[0_8px_16px_-6px_rgb(0_0_0/.7)]";
+  return (
+    <span className="absolute inset-0" style={{ background: "radial-gradient(70% 90% at 80% 10%, #5e7fa8, transparent), radial-gradient(70% 80% at 10% 90%, #7a5a86, transparent), #26364d" }}>
+      <span className={cx(part, "top-6 bottom-14 left-[7%] w-[17%]")} />
+      <span className={cx(part, "top-3.5 bottom-12 left-[29%] w-[42%]")} />
+      <span className={cx(part, "top-9 right-[6%] bottom-13 w-[18%]")} />
+      <span className={cx(part, "bottom-3.5 left-1/4 h-6 w-1/2 rounded-full")}><span className="absolute top-1/2 left-1/2 size-3.5 -translate-1/2 rounded-full bg-white" /></span>
+    </span>
   );
 }
 

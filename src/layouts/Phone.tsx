@@ -28,7 +28,7 @@ export function PhoneShell() {
       <PageView />
       <div className="relative z-20 px-2 pb-[max(0.375rem,var(--safe-bottom))]">
         {embedded && <EmbedSlot className="mb-1.5 h-52" />}
-        <div className="glass overflow-hidden">
+        <div className="glass pane overflow-hidden">
           <SmallPlayer />
           <Tabs />
         </div>

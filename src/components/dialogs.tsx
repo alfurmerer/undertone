@@ -11,9 +11,11 @@ import { api, errorText } from "@/services/api";
 import { bytes, duration } from "@/services/format";
 import type { CoverChoice, Playlist, RuleField, RuleOp, SmartRules, TagEdit, TagMatch, Track, Tracks } from "@/services/types";
 import { go } from "@/stores/nav";
-import { isMobile } from "@/stores/settings";
+import { isMobile, patchAppearance } from "@/stores/settings";
 import { closeDialog, toast, useUi } from "@/stores/ui";
+import { WelcomeRows } from "@/pages/settings/Welcome";
 import { BackgroundPicker } from "./BackgroundPicker";
+import { KeyField } from "./ToggleKey";
 import { Badge, Button, Cover, cx, Empty, IconButton, Loading, Select } from "./base";
 
 
@@ -36,6 +38,10 @@ export function DialogLayer() {
       return <ShortcutsDialog />;
     case "background":
       return <Modal title={t("Background")} wide><BackgroundPicker /></Modal>;
+    case "welcome":
+      return <Modal title={t("Your welcome")} wide><div className="-mx-5 divide-y divide-line"><WelcomeRows /></div></Modal>;
+    case "toggleKey":
+      return <ToggleKeyDialog />;
     case "confirm":
       return (
         <Modal title={dialog.title}>
@@ -479,6 +485,26 @@ function DuplicatesDialog() {
           ))}
         </div>
       ))}
+    </Modal>
+  );
+}
+
+/** Asked once, when the panels float for the first time. */
+function ToggleKeyDialog() {
+  const [chosen, setChosen] = useState("");
+  const skip = () => {
+    patchAppearance({ islands: { asked: true } });
+    closeDialog();
+  };
+  return (
+    <Modal title={t("Show and hide with one key")}>
+      <p className="mb-5 text-dim text-pretty">{t("Undertone now floats on your desktop. Pick a key that hides it and brings it back, whatever program you are in. F8 or Ctrl + Alt + U work well.")}</p>
+      <KeyField large onChosen={setChosen} />
+      <p className="mt-4 text-[13px] text-dim">{t("Drag a panel by its top edge to move it, and by its corner to resize it.")}</p>
+      <Actions>
+        {!chosen && <Button look="ghost" onClick={skip}>{t("Skip for now")}</Button>}
+        <Button look="solid" disabled={!chosen} onClick={closeDialog}>{t("Done")}</Button>
+      </Actions>
     </Modal>
   );
 }

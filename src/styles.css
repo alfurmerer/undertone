@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/hanken-grotesk/wght.css";
+@import "./glass.css";
 
 @theme inline {
   --font-sans: "Hanken Grotesk Variable", "Segoe UI Variable Text", "Segoe UI", sans-serif;

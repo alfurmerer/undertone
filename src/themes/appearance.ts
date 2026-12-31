@@ -2,6 +2,7 @@
 // stores this as is, so everything about it is decided here.
 
 import type { SceneId } from "@/visualizers/scenes";
+import type { IslandId, Place } from "./islands";
 
 export type VisualizerStyle =
   | "bars" | "mirror" | "wave" | "ring" | "particles" | "aurora" | "ripple" | "nebula";
@@ -19,6 +20,9 @@ export const VISUALIZERS: { id: VisualizerStyle; name: string; shader: boolean }
 
 /** Picture backgrounds, which move with or without music. */
 export const SCENES: { id: SceneId; name: string }[] = [
+  { id: "liquid", name: "Liquid chrome" },
+  { id: "silk", name: "Black silk" },
+  { id: "mercury", name: "Mercury" },
   { id: "cosmos", name: "Cosmos" },
   { id: "stars", name: "Stars" },
   { id: "snow", name: "Snow" },
@@ -33,10 +37,12 @@ export const SCENES: { id: SceneId; name: string }[] = [
 ];
 
 export type PageId =
-  | "home" | "search" | "recommended" | "discover" | "library" | "downloads" | "playlists" | "favorites" | "recent" | "settings";
+  | "home" | "search" | "recommended" | "discover" | "library" | "downloads" | "playlists" | "favorites" | "recent"
+  | "equalizer" | "visualizer" | "statistics" | "settings";
 
 export const PAGES: PageId[] = [
-  "home", "search", "recommended", "discover", "library", "downloads", "playlists", "favorites", "recent", "settings",
+  "home", "search", "recommended", "discover", "library", "downloads", "playlists", "favorites", "recent",
+  "equalizer", "visualizer", "statistics", "settings",
 ];
 
 export type HomeSection =
@@ -47,7 +53,40 @@ export const HOME_SECTIONS: HomeSection[] = [
   "favorites", "stats",
 ];
 
+/** "islands" puts every panel on the desktop by itself, on computers only. */
+export type Interface = "glass" | "classic" | "islands";
+
+export type WelcomeFont = "app" | "fraunces" | "instrument" | "grotesk" | "unbounded" | "caveat" | "mono" | "own";
+
+export interface Welcome {
+  /** What to call the listener. Empty for no name. */
+  name: string;
+  font: WelcomeFont;
+  /** A font installed on this device, for `font: "own"`. */
+  ownFont: string;
+  size: "small" | "medium" | "large";
+  /** Uses the font for every heading on Home. */
+  everywhere: boolean;
+  /** Another greeting each time, or always the plain one for the hour. */
+  varied: boolean;
+  /** Now and then something unexpected. */
+  surprises: boolean;
+  /** The listener's own greetings; `{name}` stands for their name. */
+  own: string[];
+  date: boolean;
+}
+
 export interface Appearance {
+  /** What panels and controls are made of. */
+  interface: Interface;
+  islands: {
+    /** Shows and hides the panels, in every program. Empty for none. */
+    key: string;
+    /** Whether the listener was asked for that key. */
+    asked: boolean;
+    onTop: boolean;
+    places: Record<IslandId, Place>;
+  };
   theme: "dark" | "light" | "system";
   accentSource: "artwork" | "custom" | "rainbow";
   accent: string;
@@ -70,6 +109,7 @@ export interface Appearance {
   sidebarPlaylists: boolean;
   homeOrder: HomeSection[];
   homeHidden: HomeSection[];
+  welcome: Welcome;
   motion: "full" | "subtle" | "off";
   effects: {
     artworkGlow: boolean;
@@ -100,20 +140,66 @@ export interface Appearance {
   };
 }
 
+/** The settings each interface keeps for itself, so that switching between
+ *  them brings back what the listener had chosen there. */
+type Own = Pick<
+  Appearance,
+  "theme" | "accentSource" | "accent" | "background" | "backgroundColor" | "gradient" | "backgroundVisualizer"
+  | "backgroundScene" | "transparency" | "panelOpacity" | "corners"
+> & { nowPlaying: Pick<Appearance["nowPlaying"], "background"> };
+
+export const INTERFACES: Record<Interface, Own> = {
+  glass: {
+    theme: "dark",
+    accentSource: "custom",
+    accent: "#f1f4f6",
+    background: "scene",
+    backgroundColor: "#060708",
+    gradient: ["#2b2e34", "#17181c"],
+    backgroundVisualizer: "aurora",
+    backgroundScene: "liquid",
+    transparency: true,
+    panelOpacity: 42,
+    corners: "soft",
+    nowPlaying: { background: "scene" },
+  },
+  islands: {
+    theme: "dark",
+    accentSource: "custom",
+    accent: "#f1f4f6",
+    // The desktop is the background; Now Playing still has one of its own.
+    background: "plain",
+    backgroundColor: "#060708",
+    gradient: ["#2b2e34", "#17181c"],
+    backgroundVisualizer: "aurora",
+    backgroundScene: "liquid",
+    transparency: true,
+    panelOpacity: 84,
+    corners: "soft",
+    nowPlaying: { background: "scene" },
+  },
+  classic: {
+    theme: "dark",
+    accentSource: "artwork",
+    accent: "#74d8c4",
+    background: "artwork",
+    backgroundColor: "#0b1013",
+    gradient: ["#12343b", "#3a2430"],
+    backgroundVisualizer: "aurora",
+    backgroundScene: "cosmos",
+    transparency: true,
+    panelOpacity: 55,
+    corners: "soft",
+    nowPlaying: { background: "artwork" },
+  },
+};
+
 export const DEFAULTS: Appearance = {
-  theme: "dark",
-  accentSource: "artwork",
-  accent: "#74d8c4",
-  background: "artwork",
-  backgroundColor: "#0b1013",
-  gradient: ["#12343b", "#3a2430"],
-  backgroundVisualizer: "aurora",
-  backgroundScene: "cosmos",
-  transparency: true,
-  panelOpacity: 55,
+  interface: "glass",
+  islands: { key: "", asked: false, onTop: true, places: { side: [], main: [], queue: [], player: [] } },
+  ...INTERFACES.glass,
   windowMaterial: "none",
   density: "cozy",
-  corners: "soft",
   layout: "expanded",
   playerBar: "floating",
   sidebar: "full",
@@ -122,6 +208,7 @@ export const DEFAULTS: Appearance = {
   sidebarPlaylists: true,
   homeOrder: HOME_SECTIONS,
   homeHidden: [],
+  welcome: { name: "", font: "app", ownFont: "", size: "medium", everywhere: false, varied: true, surprises: true, own: [], date: true },
   motion: "full",
   effects: {
     artworkGlow: true,
@@ -135,7 +222,7 @@ export const DEFAULTS: Appearance = {
   nowPlaying: {
     layout: "side",
     visualizer: "mirror",
-    background: "artwork",
+    background: INTERFACES.glass.nowPlaying.background,
     cover: "square",
     quality: true,
     lyrics: true,
@@ -181,10 +268,35 @@ export function resolveAppearance(saved: Record<string, unknown>): Appearance {
   };
 }
 
+type Saved = Record<string, unknown>;
+
+/** What `a` has chosen of the things each interface keeps for itself. */
+function ownOf(a: Appearance): Own {
+  const own = Object.fromEntries(Object.keys(INTERFACES.classic).map((key) => [key, a[key as keyof Own]]));
+  return { ...(own as unknown as Own), nowPlaying: { background: a.nowPlaying.background } };
+}
+
+/** The changes that switch to another interface, given what is saved. */
+export function switchTo(to: Interface, saved: Saved): Saved {
+  const now = resolveAppearance(saved);
+  if (now.interface === to) return {};
+  const kept = isObject(saved.kept) ? saved.kept[to] : undefined;
+  return { ...overlay(INTERFACES[to], kept), interface: to, kept: { [now.interface]: ownOf(now) } };
+}
+
+/** What to save the first time this version starts. Settings from before
+ *  there was a choice belong to the classic interface and stay with it. */
+export function adopt(saved: Saved): Saved {
+  if (saved.interface) return {};
+  if (!Object.keys(saved).length) return { interface: DEFAULTS.interface };
+  const before = overlay({ ...DEFAULTS, ...INTERFACES.classic, nowPlaying: { ...DEFAULTS.nowPlaying, ...INTERFACES.classic.nowPlaying } }, saved);
+  return { ...INTERFACES.glass, interface: "glass", kept: { classic: ownOf(before) } };
+}
+
 /** The base colour of the "All black" background, which makes panels black too. */
 export const BLACK = "#000000";
 
-type Look = Partial<Omit<Appearance, "effects" | "nowPlaying" | "mini">> & {
+type Look = Partial<Omit<Appearance, "effects" | "nowPlaying" | "mini" | "interface" | "islands" | "welcome">> & {
   effects?: Partial<Appearance["effects"]>;
   nowPlaying?: Partial<Appearance["nowPlaying"]>;
   mini?: Partial<Appearance["mini"]>;
@@ -192,6 +304,16 @@ type Look = Partial<Omit<Appearance, "effects" | "nowPlaying" | "mini">> & {
 
 /** Ready-made looks. Each one is applied on top of the current settings. */
 export const BUILT_IN: { name: string; swatch: [string, string, string]; look: Look }[] = [
+  {
+    name: "Liquid Chrome",
+    swatch: ["#060708", "#6d7278", "#f1f4f6"],
+    look: INTERFACES.glass,
+  },
+  {
+    name: "Black Silk",
+    swatch: ["#08080a", "#3c3e43", "#dfe3e8"],
+    look: { ...INTERFACES.glass, accent: "#dfe3e8", backgroundScene: "silk", panelOpacity: 36 },
+  },
   {
     name: "Tidepool",
     swatch: ["#0b1013", "#12343b", "#74d8c4"],

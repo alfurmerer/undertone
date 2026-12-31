@@ -60,7 +60,18 @@ has its own index. The schema carries a version number, and migrations run in a
 transaction.
 
 `appearance` in the settings belongs to the interface: Rust stores it without
-looking inside, apart from the window material and the visualizer frame rate.
+looking inside, apart from the window material, the visualizer frame rate, and
+whether the panels float. Each interface keeps its own colors and background under
+`appearance.kept` while another one is in use.
+
+## Floating Islands
+
+There is still one window. `system/islands.rs` stretches it over the free part of
+the screen and has Windows cut it to the shapes of the panels, which
+`layouts/Islands.tsx` measures and sends whenever something opens, moves or
+closes. What lies between the panels is not part of the window at all, so the
+desktop there can be seen and clicked. The toggle key is a system-wide shortcut
+and is only held while this interface is in use.
 
 ## Recommended albums
 

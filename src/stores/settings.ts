@@ -3,9 +3,9 @@ import { create } from "zustand";
 import { setLanguage, t } from "@/i18n";
 import { api, errorText } from "@/services/api";
 import type { Palette, Preset, Settings, Startup } from "@/services/types";
-import { type Appearance, DEFAULTS, resolveAppearance } from "@/themes/appearance";
+import { adopt, type Appearance, DEFAULTS, type Interface, INTERFACES, resolveAppearance, switchTo } from "@/themes/appearance";
 import { applyTheme, isLight, onSystemThemeChange } from "@/themes/apply";
-import { toast } from "./ui";
+import { openDialog, toast } from "./ui";
 
 type Deep<T> = T extends unknown[] ? T : T extends object ? { [K in keyof T]?: Deep<T[K]> } : T;
 
@@ -86,12 +86,22 @@ export function patchAppearance(patch: Deep<Appearance>): void {
   patchSettings({ appearance: patch as Record<string, unknown> });
 }
 
-/** Returns to the built-in look. A null tells the backend to drop the key. */
+/** Switches between the interfaces. The first time the panels float, the
+ *  listener is asked for the key that hides them. */
+export function chooseInterface(to: Interface): void {
+  patchSettings({ appearance: switchTo(to, useSettings.getState().settings.appearance) }, 0);
+  if (to === "islands" && !useSettings.getState().appearance.islands.asked) openDialog({ type: "toggleKey" });
+}
+
+/** Returns to the look the current interface came with. The listener's name,
+ *  greetings and floating panels stay. A null tells the backend to drop the key. */
 export function resetAppearance(): void {
-  const cleared = Object.fromEntries(Object.keys(useSettings.getState().settings.appearance).map((k) => [k, null]));
-  pending = merge(pending, { appearance: cleared });
-  const { settings } = useSettings.getState();
-  accept({ ...settings, appearance: {} });
+  const { settings, appearance: { interface: now } } = useSettings.getState();
+  const { welcome, islands } = settings.appearance;
+  const cleared = Object.fromEntries(Object.keys(settings.appearance).map((k) => [k, null]));
+  const kept = { ...INTERFACES[now], interface: now, ...(welcome ? { welcome } : {}), ...(islands ? { islands } : {}) };
+  pending = merge(pending, { appearance: { ...cleared, ...kept } });
+  accept({ ...settings, appearance: kept });
   void save();
 }
 
@@ -106,6 +116,8 @@ export async function initSettings(): Promise<Startup> {
     language: startup.settings.general.language,
   });
   accept(startup.settings);
+  const first = adopt(startup.settings.appearance);
+  if (Object.keys(first).length) patchSettings({ appearance: first }, 0);
 
   let light: boolean | undefined;
   const theme = () => {

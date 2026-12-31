@@ -7,7 +7,7 @@
 use crate::app::App;
 use crate::error::Result;
 use crate::library::state;
-use crate::system::{is_own_page, open_outside};
+use crate::system::{is_own_page, islands, open_outside};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tauri::webview::NewWindowResponse;
@@ -19,6 +19,7 @@ use tauri::{
 
 pub const MAIN: &str = "main";
 pub const MINI: &str = "mini";
+const FIRST_SIZE: (f64, f64) = (1180.0, 760.0);
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 struct Placement {
@@ -59,6 +60,9 @@ fn is_visible(window: &WebviewWindow, p: &Placement) -> bool {
 
 fn show(window: &WebviewWindow) {
     let _ = window.unminimize();
+    if window.label() == MAIN && islands::active() {
+        let _ = islands::fit(window);
+    }
     let _ = window.show();
     let _ = window.set_focus();
 }
@@ -93,11 +97,10 @@ fn web_view<'a>(handle: &'a AppHandle, label: &str, page: &str) -> WebviewWindow
 
 pub fn create_main(handle: &AppHandle) -> Result<()> {
     let app = app(handle);
-    let saved: Option<Placement> = state::get(&app.db, "window.main");
     let outside = handle.clone();
     let window = web_view(handle, MAIN, "index.html")
         .title("Undertone")
-        .inner_size(1180.0, 760.0)
+        .inner_size(FIRST_SIZE.0, FIRST_SIZE.1)
         .min_inner_size(720.0, 480.0)
         .decorations(false)
         .shadow(true)
@@ -111,16 +114,11 @@ pub fn create_main(handle: &AppHandle) -> Result<()> {
         })
         .center()
         .build()?;
-    if let Some(p) = saved.filter(|p| is_visible(&window, p)) {
-        let _ = window.set_size(PhysicalSize::new(p.width.max(400), p.height.max(300)));
-        let _ = window.set_position(PhysicalPosition::new(p.x, p.y));
-        if p.maximized {
-            let _ = window.maximize();
-        }
-    }
+    place_main(&app, &window);
     #[cfg(windows)]
     glass::attach(&window, false);
     set_material(&window, app.material());
+    islands::dress_new(&app, &window)?;
 
     let events = window.clone();
     window.on_window_event(move |event| match event {
@@ -138,8 +136,24 @@ pub fn create_main(handle: &AppHandle) -> Result<()> {
     Ok(())
 }
 
+/// Puts the main window where it was last time.
+pub fn place_main(app: &App, window: &WebviewWindow) {
+    let saved: Option<Placement> = state::get(&app.db, "window.main");
+    if let Some(p) = saved.filter(|p| is_visible(window, p)) {
+        let _ = window.set_size(PhysicalSize::new(p.width.max(400), p.height.max(300)));
+        let _ = window.set_position(PhysicalPosition::new(p.x, p.y));
+        if p.maximized {
+            let _ = window.maximize();
+        }
+    } else {
+        let _ = window.set_size(LogicalSize::new(FIRST_SIZE.0, FIRST_SIZE.1));
+        let _ = window.center();
+    }
+}
+
 pub fn save_main(app: &App, window: &WebviewWindow) {
-    if window.is_minimized().unwrap_or(true) {
+    // Floating panels fill the screen; that is no size to come back to.
+    if islands::active() || window.is_minimized().unwrap_or(true) {
         return;
     }
     let maximized = window.is_maximized().unwrap_or(false);
@@ -280,6 +294,9 @@ pub fn set_material(window: &WebviewWindow, material: Material) {
 }
 
 #[cfg(windows)]
+pub use glass::with_hwnd;
+
+#[cfg(windows)]
 mod glass {
     use tauri::WebviewWindow;
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -314,7 +331,7 @@ mod glass {
     }
 
     /// Window calls are only safe from the thread that owns the window.
-    fn with_hwnd(window: &WebviewWindow, run: impl FnOnce(HWND) + Send + 'static) {
+    pub fn with_hwnd(window: &WebviewWindow, run: impl FnOnce(HWND) + Send + 'static) {
         let Ok(hwnd) = window.hwnd() else { return };
         let hwnd = hwnd.0 as isize;
         let _ = window.run_on_main_thread(move || run(hwnd as HWND));

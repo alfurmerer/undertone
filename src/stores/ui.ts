@@ -30,6 +30,8 @@ export type Dialog =
   | { type: "duplicates" }
   | { type: "shortcuts" }
   | { type: "background" }
+  | { type: "welcome" }
+  | { type: "toggleKey" }
   | { type: "confirm"; title: string; text: string; action: string; danger?: boolean; run: () => void };
 
 interface State {

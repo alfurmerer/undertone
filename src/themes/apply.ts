@@ -62,11 +62,13 @@ export function applyTheme(a: Appearance, palette: Palette | null): void {
   const base = baseColor(a);
   const accent = readable(accentColor(a, palette), base, 4.5);
   // On pure black, panels stay black as well, with only a trace of grey.
-  const panel = base === BLACK ? "#0b0c0d" : mix(base, light ? "#ffffff" : "#24343a", light ? 0.6 : 0.28);
+  const panel = base === BLACK ? "#0b0c0d" : mix(base, light ? "#ffffff" : a.interface !== "classic" ? "#2a2d33" : "#24343a", light ? 0.6 : 0.28);
   const [r, g, b] = parse(panel);
   const rainbow = a.accentSource === "rainbow";
   // Scenes have bright and sharp spots, so panels in front hide more of them.
-  const chosen = a.background === "scene" ? a.panelOpacity * 0.65 + 35 : a.panelOpacity;
+  // Glass blurs and dims what is behind it instead.
+  const glass = a.interface !== "classic";
+  const chosen = a.background === "scene" && !glass ? a.panelOpacity * 0.65 + 35 : a.panelOpacity;
   const opacity = a.transparency ? chosen / 100 : 1;
 
   const set = (name: string, value: string) => root.style.setProperty(name, value);
@@ -85,6 +87,9 @@ export function applyTheme(a: Appearance, palette: Palette | null): void {
   root.toggleAttribute("data-rainbow", rainbow);
   turnRainbow(rainbow && a.motion !== "off", base);
 
+  // The islands are made of the same glass.
+  root.dataset.interface = glass ? "glass" : "classic";
+  root.toggleAttribute("data-islands", a.interface === "islands");
   root.dataset.theme = light ? "light" : "dark";
   root.dataset.density = a.density;
   root.dataset.corners = a.corners;

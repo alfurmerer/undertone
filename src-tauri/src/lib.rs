@@ -23,7 +23,7 @@ use std::sync::Arc;
 use system::filesystem::AppPaths;
 use system::{art_protocol, logging};
 #[cfg(desktop)]
-use system::{tray, window};
+use system::{islands, tray, window};
 use tauri::Manager;
 #[cfg(desktop)]
 use tauri::RunEvent;
@@ -76,6 +76,7 @@ pub fn run() {
                     window::create_main(&handle)?;
                 }
                 tray::create(&handle)?;
+                islands::sync(&app);
             }
             #[cfg(mobile)]
             system::phone::create_main(&handle)?;
@@ -98,6 +99,8 @@ pub fn run() {
             commands::app::open_main_window,
             commands::app::toggle_mini_player,
             commands::app::layout_mini_player,
+            commands::app::shape_islands,
+            commands::app::hold_toggle_key,
             commands::app::quit,
             commands::app::storage,
             commands::app::clear_cache,
@@ -231,6 +234,7 @@ fn platform_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(islands::plugin())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![AUTOSTART_FLAG]),

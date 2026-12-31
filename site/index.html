@@ -7,7 +7,7 @@
 <meta name="description" content="A free, open music player for Windows, Android and iPhone. Plays your own files first, finds more online, and changes its scenery to suit you.">
 <meta property="og:title" content="Undertone, a lightweight music player">
 <meta property="og:description" content="Free and open, for Windows, Android and iPhone.">
-<meta property="og:image" content="https://alfurmerer.github.io/undertone/img/cosmos.jpg">
+<meta property="og:image" content="https://alfurmerer.github.io/undertone/img/glass.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch-icon.png">
 <style>
@@ -16,6 +16,7 @@
   color-scheme: dark;
   --base: #0b1013; --panel: #131b1f; --line: #26333a; --text: #e9efef; --dim: #a3b1b4; --accent: #7fe0cd; --ink: #08201b;
 }
+body[data-scene=glass] { --base: #060708; --panel: #121417; --line: #2a2d32; --accent: #eef1f4; --ink: #0b0d10; }
 body[data-scene=cosmos] { --base: #07060f; --panel: #12101f; --line: #2a2742; --accent: #b9a2ff; --ink: #150b33; }
 body[data-scene=blackhole] { --base: #070608; --panel: #15110f; --line: #33291f; --accent: #ffb067; --ink: #2a1403; }
 body[data-scene=snow] { --base: #0a1220; --panel: #121d30; --line: #27374f; --accent: #bcd8ff; --ink: #0b1b33; }
@@ -79,7 +80,7 @@ footer span { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) { *, html { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
-<body data-scene="cosmos">
+<body data-scene="glass">
 <header class="wrap">
   <a class="brand" href="#top"><img src="icon.svg" alt="">Undertone</a>
   <a href="#download">Download</a>
@@ -90,7 +91,7 @@ footer span { margin-right: auto; }
 <main id="top">
   <div class="wrap hero">
     <h1>Your music, in front of a view you picked</h1>
-    <p>Undertone plays the songs you own and finds more online. It is small, free, has no account and no ads of its own.</p>
+    <p>Undertone plays the songs you own and finds more online, behind glass or right on your desktop. It is small, free, has no account and no ads of its own.</p>
     <div class="get">
       <a class="button" id="main-button" href="#download">Download</a>
       <span class="dim" id="main-note">For Windows, Android and iPhone</span>
@@ -100,13 +101,15 @@ footer span { margin-right: auto; }
   <div class="wrap scenery">
     <fieldset class="chips">
       <legend>Change the background</legend>
-      <button type="button" data-scene="cosmos" aria-pressed="true">Cosmos</button>
+      <button type="button" data-scene="glass" aria-pressed="true">Liquid glass</button>
+      <button type="button" data-scene="cosmos" aria-pressed="false">Cosmos</button>
       <button type="button" data-scene="blackhole" aria-pressed="false">Black hole</button>
       <button type="button" data-scene="snow" aria-pressed="false">Snow</button>
       <button type="button" data-scene="black" aria-pressed="false">All black, rainbow accents</button>
     </fieldset>
     <div class="frame">
-      <img class="on" data-scene="cosmos" src="img/cosmos.jpg" width="1440" height="960" alt="The Home page of Undertone in front of a purple star field">
+      <img class="on" data-scene="glass" src="img/glass.jpg" width="1440" height="960" alt="The Home page of Undertone, made of frosted glass over a silver fluid">
+      <img data-scene="cosmos" src="img/cosmos.jpg" width="1440" height="960" loading="lazy" alt="The Home page of Undertone in front of a purple star field">
       <img data-scene="blackhole" src="img/blackhole.jpg" width="1440" height="960" loading="lazy" alt="Now Playing with a large cover beside a glowing black hole">
       <img data-scene="snow" src="img/snow.jpg" width="1440" height="960" loading="lazy" alt="The album library with snow falling behind it">
       <img data-scene="black" src="img/black.jpg" width="1440" height="960" loading="lazy" alt="The song list on pure black, with icons in all the colors of the rainbow">
@@ -150,6 +153,15 @@ footer span { margin-right: auto; }
   </section>
 
   <section class="wrap split">
+    <div>
+      <h2>Or no window at all</h2>
+      <p>Floating Islands puts every panel on your desktop by itself. Drag them where you like, click straight through the gaps, and hide or show everything with one key of your choice.</p>
+      <p>Prefer it plain? Liquid Glass and the calm Classic look are one click away in the settings. Floating Islands is for Windows.</p>
+    </div>
+    <img class="shot" src="img/islands.jpg" width="1440" height="866" loading="lazy" alt="Sidebar, library, queue and player floating separately on a desktop">
+  </section>
+
+  <section class="wrap split">
     <div class="phones">
       <img src="img/phone-home.jpg" width="600" height="1333" loading="lazy" alt="The Home page on a phone">
       <img src="img/phone-playing.jpg" width="600" height="1333" loading="lazy" alt="Now Playing on a phone, lit in the colors of the cover">
@@ -167,6 +179,8 @@ footer span { margin-right: auto; }
       <div><dt>Plays nearly everything</dt><dd>FLAC, WAV, MP3, AAC, ALAC, Ogg Vorbis, Opus and AIFF, without gaps, with crossfade, equalizer and ReplayGain.</dd></div>
       <div><dt>Recommends albums</dt><dd>Albums by genre from open sources and your own library. Some rows change every day, others every week.</dd></div>
       <div><dt>Keeps the mood</dt><dd>Play one song from a search, and similar songs follow it.</dd></div>
+      <div><dt>Greets you</dt><dd>By name, in a font you pick, and differently every time. With your own greetings, if you like.</dd></div>
+      <div><dt>Counts along</dt><dd>Your listening by day, hour and weekday, and the artists, albums and songs you play most.</dd></div>
       <div><dt>Searches once</dt><dd>Your files, Internet Archive, Audius, podcasts and radio in one list. Paste a YouTube link and it plays too. Any source can be turned off.</dd></div>
       <div><dt>Downloads what is offered</dt><dd>Only where the source allows it, in the original format, never converted.</dd></div>
       <div><dt>Floats on your desktop</dt><dd>A glass mini player for Windows in four shapes, with visualizers that follow the sound.</dd></div>
@@ -175,11 +189,20 @@ footer span { margin-right: auto; }
 
   <section class="wrap split">
     <div>
-      <h2>Fifteen backgrounds, and your own colors</h2>
-      <p>Cosmos, stars, snow, a black hole, rainbow, rain, sunset, ocean, fireflies, synthwave and city lights, besides the cover of the song, gradients, visualizers and plain black.</p>
+      <h2>Eighteen backgrounds, and your own colors</h2>
+      <p>Liquid chrome, black silk, mercury, cosmos, stars, snow, a black hole, rainbow, rain, sunset, ocean, fireflies, synthwave and city lights, besides the cover of the song, gradients, visualizers and plain black.</p>
       <p>The accent can be any color, follow the cover, or walk through the whole rainbow.</p>
     </div>
     <img class="shot" src="img/picker.jpg" width="1440" height="960" loading="lazy" alt="The background picker with small previews of every scene">
+  </section>
+
+  <section class="wrap split">
+    <img class="shot" src="img/statistics.jpg" width="1440" height="960" loading="lazy" alt="The statistics page with listening time per day, hour and weekday">
+    <div>
+      <h2>See how you listen</h2>
+      <p>Hours, streaks, favorite times of day and your most played music, for a week, a year or since the beginning. It is counted on your device and never leaves it.</p>
+      <p>A ten-band equalizer shows the sound while you shape it, and eight visualizers fill the whole screen.</p>
+    </div>
   </section>
 
   <section class="wrap">

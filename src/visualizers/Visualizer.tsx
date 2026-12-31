@@ -73,12 +73,15 @@ function Drawing({ style, className, scale = 0.45, ambient = false }: Props) {
   const now = useRef({ colors, fps: visualizerFps, gain: 1 });
   now.current = { colors, fps: visualizerFps, gain: (sensitivity / 100) * (motion === "subtle" ? 0.6 : 1) };
   const redraw = useRef<() => void>(null);
+  // Without animation a scene is a picture, and the other styles have nothing to show.
+  const off = motion === "off";
+  const still = off && isScene(style);
   useEffect(() => {
     redraw.current?.();
   }, [colors]);
 
   useEffect(() => {
-    if (motion === "off") return;
+    if (off && !still) return;
     // A new canvas each time: one whose graphics memory was freed, or that
     // had another kind of context, cannot be used again.
     const element = document.createElement("canvas");
@@ -118,7 +121,7 @@ function Drawing({ style, className, scale = 0.45, ambient = false }: Props) {
       timer = window.setTimeout(() => (handle = requestAnimationFrame(tick)), Math.max(0, 1000 / fps - 7));
     };
     const wake = () => {
-      if (running || document.hidden) return;
+      if (still || running || document.hidden) return;
       running = true;
       last = quietSince = performance.now();
       handle = requestAnimationFrame(tick);
@@ -139,7 +142,7 @@ function Drawing({ style, className, scale = 0.45, ambient = false }: Props) {
     const watcher = new ResizeObserver(resize);
     watcher.observe(element);
     resize();
-    const stopListening = listen(wake);
+    const stopListening = still ? () => undefined : listen(wake);
     const onShow = () => ambient && wake();
     document.addEventListener("visibilitychange", onShow);
     onShow();
@@ -153,9 +156,9 @@ function Drawing({ style, className, scale = 0.45, ambient = false }: Props) {
       shader?.dispose();
       element.remove();
     };
-  }, [style, scale, motion, ambient]);
+  }, [style, scale, off, still, ambient]);
 
-  return motion === "off" ? null : <div ref={holder} aria-hidden className={cx("overflow-hidden", className)} />;
+  return off && !still ? null : <div ref={holder} aria-hidden className={cx("overflow-hidden", className)} />;
 }
 
 const SILENCE = emptyFrame();

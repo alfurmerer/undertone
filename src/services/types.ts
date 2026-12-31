@@ -331,9 +331,21 @@ export interface Palette {
 export interface Stats {
   plays: number;
   msPlayed: number;
+  /** Listening time in the same number of days before. */
+  msBefore: number;
+  songs: number;
+  artists: number;
   topArtists: [string, number][];
+  topAlbums: { id: number; title: string; artist: string; art: string | null; plays: number }[];
+  topGenres: [string, number][];
   topTracks: Track[];
+  /** Plays of each of `topTracks` in this time. */
+  topPlays: number[];
+  /** Milliseconds per day, oldest first. */
   daily: number[];
+  /** Milliseconds per hour of the day. */
+  hours: number[];
+  streak: number;
 }
 
 export interface TagEdit {

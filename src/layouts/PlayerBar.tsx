@@ -1,9 +1,10 @@
-import { ChevronUp, Heart, ListMusic } from "lucide-react";
+import { ChevronUp, Heart, ListMusic, SlidersVertical } from "lucide-react";
 import { Badge, Cover, cx, IconButton } from "@/components/base";
 import { PlayButton, RepeatButton, SeekBar, ShuffleButton, SkipButtons, SpeedButton, Volume } from "@/components/Transport";
 import { t, useLanguage } from "@/i18n";
 import { toggleFavorite, trackMenu } from "@/services/actions";
 import { kilo, streamFacts } from "@/services/format";
+import { go } from "@/stores/nav";
 import { usePlayer } from "@/stores/player";
 import { useSettings } from "@/stores/settings";
 import { openMenu, useUi } from "@/stores/ui";
@@ -13,7 +14,9 @@ export function PlayerBar() {
   useLanguage();
   const { track, info, embed } = usePlayer();
   const queueOpen = useUi((s) => s.queueOpen);
-  const { layout, playerBar, effects } = useSettings((s) => s.appearance);
+  const { layout, playerBar, effects, interface: material } = useSettings((s) => s.appearance);
+  const glass = material === "glass";
+  const equalizer = useSettings((s) => s.settings.audio.equalizer.enabled);
   const compact = layout === "compact";
   const facts = info ? streamFacts(info) : [];
   const openNowPlaying = () => useUi.setState({ nowPlaying: true });
@@ -21,7 +24,7 @@ export function PlayerBar() {
   return (
     <footer
       aria-label={t("Player")}
-      className={cx("glass @container relative z-20 shrink-0 overflow-hidden", playerBar === "docked" && "-mx-2.5 -mb-2.5 rounded-none! border-x-0! border-b-0!")}
+      className={cx("glass pane @container relative z-20 shrink-0 overflow-hidden", material === "islands" ? "floating" : playerBar === "docked" ? "-mx-2.5 -mb-2.5 rounded-none! border-x-0! border-b-0!" : glass && "floating mx-[clamp(0px,4vw,72px)]")}
     >
       {effects.barVisualizer && (
         <Visualizer style="wave" className="pointer-events-none absolute inset-0 size-full opacity-25" />
@@ -74,6 +77,7 @@ export function PlayerBar() {
             </span>
           )}
           <span className="hidden @4xl:contents"><SpeedButton /></span>
+          <span className="hidden @4xl:contents"><IconButton label={t("Equalizer")} active={equalizer} onClick={() => go({ page: "equalizer" })}><SlidersVertical className="size-4.5" /></IconButton></span>
           <IconButton label={t("Queue")} active={queueOpen || embed !== null} disabled={embed !== null} onClick={() => useUi.setState({ queueOpen: !queueOpen })}><ListMusic className="size-4.5" /></IconButton>
           <Volume className="w-36" />
         </div>

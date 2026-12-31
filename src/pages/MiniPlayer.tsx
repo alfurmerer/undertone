@@ -68,7 +68,7 @@ export function MiniPlayer() {
         e.preventDefault();
         void openOptions();
       }}
-      className={cx("group/mini relative size-full overflow-hidden", style === "disc" ? "rounded-full" : "rounded-lg")}
+      className={cx("mini group/mini relative size-full overflow-hidden", style === "disc" ? "rounded-full" : "rounded-lg")}
       style={{ background: `color-mix(in srgb, var(--base) ${strength}%, transparent)` }}
     >
       {visualizer !== "none" && style !== "disc" && (
@@ -79,7 +79,7 @@ export function MiniPlayer() {
         />
       )}
       {/* The light edge that makes glass read as glass. */}
-      <div aria-hidden className={cx("pointer-events-none absolute inset-0 z-20 border border-white/12", style === "disc" ? "rounded-full" : "rounded-lg")} />
+      <div aria-hidden className={cx("rimmed pointer-events-none absolute inset-0 z-20 border border-white/12 in-data-[interface=glass]:border-transparent", style === "disc" ? "rounded-full" : "rounded-lg")} />
       <Shape />
     </div>
   );

@@ -30,6 +30,7 @@ use crate::system::media_controls::{Command, SystemMedia};
 use crate::system::phone;
 #[cfg(desktop)]
 use crate::system::{
+    islands,
     tray,
     window::{self, Material},
 };
@@ -289,8 +290,13 @@ impl App {
             #[cfg(desktop)]
             if new.appearance.get("windowMaterial") != old.appearance.get("windowMaterial")
                 && let Some(main) = self.handle.get_webview_window(window::MAIN)
+                && !islands::active()
             {
                 window::set_material(&main, self.material());
+            }
+            #[cfg(desktop)]
+            if ["interface", "islands"].iter().any(|k| new.appearance.get(*k) != old.appearance.get(*k)) {
+                islands::sync(self);
             }
         }
     }

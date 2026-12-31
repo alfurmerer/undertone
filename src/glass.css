@@ -1,0 +1,212 @@
+/* The Liquid Glass interface. Everything here applies only while it is chosen
+   in Settings; without it the app looks as it does in styles.css alone. */
+
+[data-interface="glass"] {
+  --line: rgb(255 255 255 / 0.1);
+  --raised: rgb(255 255 255 / 0.075);
+  --hover: rgb(255 255 255 / 0.12);
+  --text: #f6f7f9;
+  --dim: #b9bec5;
+  --faint: #949aa3;
+  --blur: 26px;
+  /* How strongly light catches the edges and the face of a pane. */
+  --edge: 1;
+  --lit: rgb(255 255 255 / 0.5);
+  --unlit: rgb(255 255 255 / 0.07);
+  --sheen: rgb(255 255 255 / 0.1);
+  --deep: rgb(0 0 0 / 0.55);
+  --card: rgb(255 255 255 / 0.05);
+  --menu: rgb(24 26 30 / 0.74);
+  /* A soft landing with a trace of overshoot, for things that open. */
+  --spring: linear(0, 0.36 12%, 0.79 26%, 1.012 42%, 1.028 52%, 1.006 72%, 1);
+}
+[data-interface="glass"]:not([data-corners="sharp"]) { --round: 1.3; }
+[data-interface="glass"][data-corners="round"] { --round: 1.7; }
+
+[data-interface="glass"][data-theme="light"] {
+  --line: rgb(20 26 34 / 0.12);
+  --raised: rgb(255 255 255 / 0.5);
+  --hover: rgb(255 255 255 / 0.72);
+  --text: #101317;
+  --dim: #454c55;
+  --faint: #5b636d;
+  --lit: rgb(255 255 255 / 0.95);
+  --unlit: rgb(20 26 34 / 0.13);
+  --sheen: rgb(255 255 255 / 0.55);
+  --deep: rgb(30 40 55 / 0.22);
+  --card: rgb(255 255 255 / 0.46);
+  --menu: rgb(246 248 250 / 0.82);
+}
+
+@layer components {
+  [data-interface="glass"] .glass {
+    position: relative;
+    border-width: 0;
+    background: linear-gradient(168deg, var(--sheen), transparent 34%, transparent 72%, rgb(255 255 255 / 0.03)), var(--panel);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.13), inset 0 -10px 26px -18px rgb(255 255 255 / 0.16), 0 22px 50px -22px var(--deep), 0 2px 10px -2px var(--deep);
+  }
+
+  /* The large panes blur what is behind them. Cards on a pane do not: there
+     is nothing sharp behind them, and each blur costs graphics power. */
+  [data-interface="glass"][data-transparent] .pane { backdrop-filter: blur(var(--blur)) saturate(1.5) brightness(0.8); }
+  [data-interface="glass"][data-theme="light"][data-transparent] .pane { backdrop-filter: blur(var(--blur)) saturate(1.5) brightness(1.08); }
+
+  [data-interface="glass"] .glass .glass {
+    background: linear-gradient(168deg, rgb(255 255 255 / 0.05), transparent 45%), var(--card);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 12px 26px -20px var(--deep);
+    --edge: 0.55;
+  }
+
+  /* The edge: light falls from the top left, leaves at the bottom right, and
+     splits into faint colours on the way, as it does in a thick pane. */
+  [data-interface="glass"] :is(.glass, .rimmed)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from 292deg at 50% 50%, var(--lit), rgb(190 226 255 / 0.34) 7%, var(--unlit) 21%, var(--unlit) 36%, rgb(255 214 236 / 0.24) 45%, var(--lit) 52%, rgb(255 240 208 / 0.26) 58%, var(--unlit) 70%, var(--unlit) 86%, rgb(214 208 255 / 0.3) 94%, var(--lit));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: var(--edge);
+    pointer-events: none;
+    transition: opacity calc(0.35s * var(--speed)) ease;
+  }
+
+  /* A soft light that follows the pointer across a pane. */
+  [data-interface="glass"] .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.085), transparent 72%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity calc(0.45s * var(--speed)) ease;
+  }
+  @media (hover: hover) {
+    [data-interface="glass"] .glass:hover::after { opacity: 1; }
+    [data-interface="glass"] :is(button, .lift).glass:hover::before { opacity: 0.95; }
+  }
+
+  [data-interface="glass"] .popover {
+    border-color: transparent;
+    background: linear-gradient(170deg, rgb(255 255 255 / 0.09), transparent 40%), var(--menu);
+    backdrop-filter: blur(34px) saturate(1.7);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11), inset 0 1px 0 rgb(255 255 255 / 0.26), 0 30px 80px -20px rgb(0 0 0 / 0.7);
+  }
+
+  /* Covers are printed under glass. */
+  [data-interface="glass"] .cover { position: relative; }
+  [data-interface="glass"] .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(152deg, rgb(255 255 255 / 0.17), transparent 32%, transparent 80%, rgb(255 255 255 / 0.07));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.22);
+    pointer-events: none;
+  }
+
+  [data-interface="glass"] .field {
+    border-color: transparent;
+    background-color: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 2px 5px rgb(0 0 0 / 0.22);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  [data-interface="glass"][data-theme="light"] .field { background-color: rgb(255 255 255 / 0.55); box-shadow: inset 0 0 0 1px rgb(20 26 34 / 0.1), inset 0 2px 4px rgb(20 26 34 / 0.06); }
+  [data-interface="glass"] select.field option { background: var(--base); }
+}
+
+/* Outside of a layer, because these have to win over utility classes. */
+
+/* What is filled with the accent looks like a polished bead. */
+[data-interface="glass"]:not([data-rainbow]) button.bg-accent,
+[data-interface="glass"]:not([data-rainbow]) button > span.bg-accent {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 46%, rgb(0 0 0 / 0.14));
+}
+[data-interface="glass"] :is(button.bg-accent, button > span.bg-accent) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -1px 1px rgb(0 0 0 / 0.16), 0 6px 16px -8px rgb(0 0 0 / 0.6);
+}
+[data-interface="glass"] button.bg-raised { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.13); }
+[data-interface="glass"] [role="radiogroup"].bg-raised { border-radius: var(--radius-lg); box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+[data-interface="glass"] [role="radiogroup"].bg-raised > button { border-radius: calc(var(--radius-lg) - 3px); }
+[data-interface="glass"] [role="switch"] { box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+[data-interface="glass"] nav [aria-current="page"].bg-hover { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.24), 0 6px 16px -10px rgb(0 0 0 / 0.7); }
+
+/* Tabs are drops on a line rather than underlined words. */
+[data-interface="glass"] :has(> [role="tablist"]) { border-bottom-width: 0; }
+[data-interface="glass"] [role="tablist"] { gap: 4px; }
+[data-interface="glass"] [role="tab"] { margin-bottom: 0; height: 36px; border-bottom-width: 0; border-radius: 99px; }
+[data-interface="glass"] [role="tab"]:hover { background: var(--raised); }
+[data-interface="glass"] [role="tab"][aria-selected="true"] { background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.09)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px -10px rgb(0 0 0 / 0.6); }
+[data-interface="glass"][data-theme="light"] [role="tab"][aria-selected="true"] { background: rgb(255 255 255 / 0.75); }
+
+/* Everything pressed gives way a little and comes back. */
+[data-interface="glass"]:not([data-motion="off"]) :is(button, [role="switch"], .lift) {
+  transition: transform calc(0.42s * var(--speed)) var(--spring), background-color 0.2s ease, color 0.2s ease, opacity 0.25s ease, box-shadow 0.25s ease, filter 0.2s ease, scale calc(0.42s * var(--speed)) var(--spring);
+}
+[data-interface="glass"]:not([data-motion="off"]) button:not(:disabled):active { scale: 0.965; transition-duration: 0.09s; }
+[data-interface="glass"][data-lift]:not([data-motion="off"]) button.glass:hover { transform: translateY(-2px); }
+
+[data-interface="glass"] .pop-in { animation: glass-in calc(0.42s * var(--speed)) var(--spring); }
+[data-interface="glass"] .rise-in { animation: glass-up calc(0.55s * var(--speed)) var(--spring); }
+@keyframes glass-in { from { opacity: 0; transform: scale(0.92) translateY(-6px); } }
+@keyframes glass-up { from { opacity: 0; transform: translateY(40px) scale(0.985); } }
+
+/* Sliders are tubes with something bright in them, and a drop as a handle. */
+[data-interface="glass"] .range::-webkit-slider-runnable-track {
+  height: 6px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+}
+[data-interface="glass"]:not([data-rainbow]) .range:not(.vertical)::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 60%) 0 0 / var(--fill) 100% no-repeat,
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 62%, transparent), var(--accent)) 0 0 / var(--fill) 100% no-repeat,
+    var(--line);
+}
+[data-interface="glass"] .range::-webkit-slider-thumb {
+  width: 20px;
+  height: 14px;
+  margin-top: -4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.78));
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.9), inset 0 -2px 4px rgb(120 140 170 / 0.35), 0 2px 8px rgb(0 0 0 / 0.5);
+  transition: transform 0.35s var(--spring), background-color 0.2s;
+}
+[data-interface="glass"] .range:active::-webkit-slider-thumb { transform: scale(1.35, 1.25); background: rgb(255 255 255 / 0.62); }
+[data-interface="glass"] .range.vertical::-webkit-slider-runnable-track { width: 6px; height: 100%; }
+[data-interface="glass"] .range.vertical::-webkit-slider-thumb { width: 20px; height: 14px; margin-top: 0; margin-left: -7px; }
+
+/* The player hovers over the scene instead of being built into the window. */
+[data-interface="glass"] .floating { border-radius: calc(26px * var(--round)); }
+[data-interface="glass"][data-corners="sharp"] .floating { border-radius: var(--radius-xl); }
+[data-interface="glass"] .floating.glass { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.2), inset 0 -14px 30px -20px rgb(255 255 255 / 0.22), 0 34px 60px -24px rgb(0 0 0 / 0.85), 0 6px 18px -6px rgb(0 0 0 / 0.5); }
+
+/* The desktop is behind the mini-player, blurred by Windows itself. */
+[data-interface="glass"] .mini { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.2), inset 0 -12px 26px -16px rgb(255 255 255 / 0.18); }
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-interface="glass"] { --panel: color-mix(in srgb, var(--base) 94%, #fff) !important; --menu: color-mix(in srgb, var(--base) 94%, #fff); }
+}
+
+/* Forced colours and phones without the graphics power keep plain edges. */
+@media (forced-colors: active) {
+  [data-interface="glass"] :is(.glass, .popover) { border: 1px solid; }
+}
+
+/* Floating Islands: the same glass, but Windows cuts the window down to the
+   panels, so the shadows have to end within the room they are given. */
+[data-islands] .pane { backdrop-filter: none !important; }
+[data-islands] .island > .glass:not(.floating) { height: 100%; }
+[data-islands] :is(.island > .glass, .island > div > .glass, .floating.glass) { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.18), inset 0 -12px 28px -18px rgb(255 255 255 / 0.18), 0 5px 14px -4px rgb(0 0 0 / 0.6); }
+[data-islands] .popover { background: linear-gradient(170deg, rgb(255 255 255 / 0.07), transparent 40%), color-mix(in srgb, var(--menu), var(--base) 78%); backdrop-filter: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.26), 0 6px 20px -4px rgb(0 0 0 / 0.65); }
+[data-islands] dialog::backdrop { background: transparent; }
+[data-islands] .island.held { cursor: grabbing; }
+[data-islands]:not([data-motion="off"])[data-arriving] .island { animation: arrive calc(0.6s * var(--speed)) var(--spring) backwards; }
+[data-islands][data-arriving] .island[data-island="side"] { --from: -26px 0; }
+[data-islands][data-arriving] .island[data-island="main"] { --from: 0 -20px; }
+[data-islands][data-arriving] .island[data-island="queue"] { --from: 26px 0; }
+[data-islands][data-arriving] .island[data-island="player"] { --from: 0 26px; animation-delay: 0.06s; }
+@keyframes arrive { from { opacity: 0; translate: var(--from, 0 20px); } }

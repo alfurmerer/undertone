@@ -148,7 +148,7 @@ export function Cover({ art, size, className, alt = "", icon }: { art: string | 
   const url = coverUrl(art, size);
   const [failed, setFailed] = useState<string | null>(null);
   return (
-    <div className={cx("grid shrink-0 place-items-center overflow-hidden bg-raised", className)}>
+    <div className={cx("cover grid shrink-0 place-items-center overflow-hidden bg-raised", className)}>
       {url && failed !== url ? (
         <img src={url} alt={alt} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(url)} className="size-full object-cover" />
       ) : (

@@ -1,6 +1,6 @@
 import {
-  ArrowUpRight, AudioLines, Clock3, Compass, Download, Heart, House, Image, Library, ListMusic, PanelLeftClose,
-  PanelLeftOpen, Plus, Search, Settings, Sparkles, WandSparkles,
+  ArrowUpRight, AudioLines, AudioWaveform, ChartNoAxesColumn, Clock3, Compass, Download, Heart, House, Image, Library, ListMusic, PanelLeftClose,
+  PanelLeftOpen, Plus, Search, Settings, SlidersVertical, Sparkles, WandSparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { useMedia } from "@/hooks/useMedia";
@@ -27,6 +27,9 @@ export const PAGE_INFO: Record<PageId, { name: string; icon: ComponentType<{ cla
   playlists: { name: "Playlists", icon: ListMusic },
   favorites: { name: "Favorites", icon: Heart },
   recent: { name: "Recently Played", icon: Clock3 },
+  equalizer: { name: "Equalizer", icon: SlidersVertical },
+  visualizer: { name: "Visualizer", icon: AudioWaveform },
+  statistics: { name: "Statistics", icon: ChartNoAxesColumn },
   settings: { name: "Settings", icon: Settings },
 };
 
@@ -48,7 +51,8 @@ function section(view: View): PageId {
 
 export function Sidebar() {
   useLanguage();
-  const { sidebar, sidebarOrder, sidebarHidden, sidebarPlaylists } = useSettings((s) => s.appearance);
+  const { sidebar, sidebarOrder, sidebarHidden, sidebarPlaylists, interface: material } = useSettings((s) => s.appearance);
+  const islands = material === "islands";
   const view = useNav((s) => currentVisit(s).view);
   const playlists = useLibrary((s) => s.playlists);
   const transfers = useTransfers((s) => s.waiting.filter(isActive).length);
@@ -60,7 +64,7 @@ export function Sidebar() {
   const pages = sidebarOrder.filter((id) => !sidebarHidden.includes(id));
 
   return (
-    <nav aria-label={t("Main")} className={cx("glass flex shrink-0 flex-col overflow-hidden", icons ? "w-16" : "w-56")}>
+    <nav aria-label={t("Main")} className={cx("glass pane flex shrink-0 flex-col overflow-hidden", islands ? "size-full" : icons ? "w-16" : "w-56")}>
       <div data-tauri-drag-region className={cx("flex h-13 shrink-0 items-center", icons ? "justify-center" : "justify-between pr-2 pl-4.5")}>
         {!icons && (
           <span data-tauri-drag-region className="flex items-center gap-2 text-[17px] font-bold tracking-tight">
@@ -72,6 +76,8 @@ export function Sidebar() {
           {icons ? <PanelLeftOpen className="size-4.5" /> : <PanelLeftClose className="size-4.5" />}
         </IconButton>}
       </div>
+      {/* Pages and playlists scroll as one, so that a low window keeps its footer. */}
+      <div className="min-h-0 flex-1 overflow-y-auto pb-2.5 [scrollbar-width:none] [&:hover]:[scrollbar-width:thin]">
       <ul className="hues flex flex-col gap-0.5 px-2.5">
         {pages.map((id) => {
           const { name, icon: Icon } = PAGE_INFO[id];
@@ -106,7 +112,7 @@ export function Sidebar() {
               <Plus className="size-4" />
             </IconButton>
           </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 [scrollbar-width:thin]">
+          <ul className="px-2.5">
             {playlists.map((p) => {
               const here = view.page === "playlist" && view.id === p.id;
               return (
@@ -130,6 +136,7 @@ export function Sidebar() {
           </ul>
         </>
       )}
+      </div>
       {scan && (
         <div className={cx("mt-auto shrink-0 px-4 pt-3 pb-1 text-[13px] text-dim", icons && "px-3")}>
           {!icons && <p className="mb-1.5 truncate">{t("Reading your music…")} {scan.done.toLocaleString()} / {scan.total.toLocaleString()}</p>}

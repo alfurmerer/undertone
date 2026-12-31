@@ -36,6 +36,9 @@ export const api = {
   toggleMiniPlayer: () => invoke<void>("toggle_mini_player"),
   layoutMiniPlayer: (width: number, height: number, glass: boolean, onTop: boolean) =>
     invoke<void>("layout_mini_player", { width, height, glass, onTop }),
+  /** Left, top, width, height and corner radius of each part to be seen. */
+  shapeIslands: (shapes: number[][]) => invoke<void>("shape_islands", { shapes }),
+  holdToggleKey: (key: string) => invoke<void>("hold_toggle_key", { key }),
   storage: () => invoke<{ database: number; artwork: number; songs: number; folder: string }>("storage"),
   clearCache: () => invoke<void>("clear_cache"),
   clearPlayHistory: () => invoke<void>("clear_play_history"),
@@ -83,7 +86,8 @@ export const api = {
   artist: (id: number) => invoke<Artist>("library_artist", { id }),
   genres: () => invoke<[string, number][]>("library_genres"),
   duplicates: () => invoke<Track[][]>("library_duplicates"),
-  stats: (days: number) => invoke<Stats>("library_stats", { days }),
+  /** `days` counts back from today on the listener's calendar; 0 means ever. */
+  stats: (days: number) => invoke<Stats>("library_stats", { days, offset: -new Date().getTimezoneOffset() }),
   recent: (offset: number, limit: number) => invoke<Page<Track>>("recently_played", { offset, limit }),
   scan: () => invoke<void>("scan_library"),
   cancelScan: () => invoke<void>("cancel_scan"),

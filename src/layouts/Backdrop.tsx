@@ -116,6 +116,8 @@ export function SceneBackdrop({ scene, moving }: { scene: SceneId; moving: boole
 export function Backdrop() {
   const a = useSettings((s) => s.appearance);
   const covered = a.windowMaterial === "none";
+  // Glass panes dim what is behind them, so the picture itself can stay clear.
+  const glass = a.interface === "glass" && a.transparency;
   const moving = a.effects.backgroundMotion && a.motion !== "off";
   const kind = a.background;
   return (
@@ -128,7 +130,7 @@ export function Backdrop() {
         {kind === "reactive" && <div className="absolute inset-0 opacity-80"><ReactiveBackdrop style={a.backgroundVisualizer} /></div>}
       </div>
       {/* Keeps text readable whatever the picture looks like. */}
-      {kind !== "plain" && <div className={cx("absolute inset-0", !covered ? "bg-base/15" : kind === "scene" ? "bg-base/40" : "bg-base/45")} />}
+      {kind !== "plain" && <div className={cx("absolute inset-0", !covered || glass ? "bg-base/15" : kind === "scene" ? "bg-base/40" : "bg-base/45")} />}
     </div>
   );
 }

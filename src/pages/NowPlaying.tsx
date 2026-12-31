@@ -40,6 +40,8 @@ export default function NowPlaying() {
   const a = useSettings((s) => s.appearance);
   const fullscreen = useUi((s) => s.fullscreen);
   const look = a.nowPlaying;
+  const glass = a.interface !== "classic";
+  const islands = a.interface === "islands" && !fullscreen;
   const id = track?.provider === "local" ? track.id : null;
   const lyrics = useAsync(async () => (look.lyrics && id ? parseLyrics((await api.lyrics(id)) ?? "") : []), [id, look.lyrics]);
   const lines = lyrics.data ?? [];
@@ -88,12 +90,17 @@ export default function NowPlaying() {
   };
 
   return (
-    <section aria-label={t("Now playing")} className="rise-in fixed inset-0 z-40 flex flex-col overflow-hidden bg-base">
+    <section
+      aria-label={t("Now playing")}
+      data-island={islands ? "playing" : undefined}
+      data-cover={fullscreen ? "" : undefined}
+      className={cx("rise-in fixed z-40 flex flex-col overflow-hidden bg-base", islands ? "rimmed island inset-x-[max(1.75rem,calc(50%-40rem))] inset-y-[max(1.75rem,calc(50%-26rem))] rounded-xl" : "inset-0")}
+    >
       <div aria-hidden className="absolute inset-0">
         {look.background === "artwork" && <ArtworkBackdrop moving={moving} strength={1.2} />}
         {look.background === "reactive" && <ReactiveBackdrop style={a.backgroundVisualizer} />}
         {look.background === "scene" && <SceneBackdrop scene={a.backgroundScene} moving={moving} />}
-        {look.background !== "plain" && <div className="absolute inset-0 bg-gradient-to-t from-base/90 via-base/45 to-base/55" />}
+        {look.background !== "plain" && <div className={cx("absolute inset-0 bg-gradient-to-t", glass ? "from-base/60 via-base/25 to-base/35" : "from-base/90 via-base/45 to-base/55")} />}
       </div>
 
       <header data-tauri-drag-region className="relative z-10 mt-(--safe-top) flex h-12 shrink-0 items-center gap-1 pl-2">
@@ -131,7 +138,7 @@ export default function NowPlaying() {
         <Visualizer style={visualizer} scale={0.5} className="pointer-events-none absolute inset-x-0 bottom-28 h-[22vh] w-full opacity-45 [mask-image:linear-gradient(transparent,black_25%,black_80%,transparent)]" />
       )}
 
-      <footer className="relative z-10 mx-auto w-full max-w-5xl shrink-0 px-8 pt-3 pb-7 max-[699px]:px-5 max-[699px]:pb-[calc(1.5rem+var(--safe-bottom))]">
+      <footer className={cx("relative z-10 mx-auto w-full max-w-5xl shrink-0 px-8 pt-3", glass ? "glass pane floating mb-6 w-[calc(100%-1.5rem)]! pt-4! pb-4 max-[699px]:mb-[calc(0.75rem+var(--safe-bottom))] max-[699px]:px-5" : "pb-7 max-[699px]:px-5 max-[699px]:pb-[calc(1.5rem+var(--safe-bottom))]")}>
         <SeekBar />
         <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center max-[699px]:mt-4 max-[699px]:grid-cols-2 max-[699px]:gap-y-3">
           <div className="flex min-w-0 items-center gap-1.5">

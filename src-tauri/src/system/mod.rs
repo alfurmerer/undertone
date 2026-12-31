@@ -2,6 +2,8 @@
 
 pub mod art_protocol;
 pub mod filesystem;
+#[cfg(desktop)]
+pub mod islands;
 pub mod logging;
 pub mod media_controls;
 #[cfg(mobile)]

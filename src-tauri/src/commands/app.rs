@@ -6,7 +6,7 @@ use crate::player::Snapshot;
 use crate::settings::Settings;
 use crate::system::filesystem::dir_size;
 #[cfg(desktop)]
-use crate::system::window;
+use crate::system::{islands, window};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -82,6 +82,35 @@ pub fn toggle_mini_player(app: AppState) {
     window::toggle_mini(&app.handle);
     #[cfg(mobile)]
     let _ = app;
+}
+
+#[cfg(mobile)]
+#[command(async)]
+pub fn shape_islands() -> Result<()> {
+    Err(Error::Invalid("phones have no desktop".into()))
+}
+
+#[cfg(mobile)]
+#[command(async)]
+pub fn hold_toggle_key() -> Result<()> {
+    Err(Error::Invalid("phones have no desktop".into()))
+}
+
+/// Cuts the main window to the panels on it.
+#[cfg(desktop)]
+#[command(async)]
+pub fn shape_islands(window: WebviewWindow, shapes: Vec<islands::Shape>) -> Result<()> {
+    if window.label() != window::MAIN {
+        return Err(Error::Invalid("only the main window can do this".into()));
+    }
+    islands::shape(&window, shapes)
+}
+
+/// Tries a key that shows and hides the panels; an empty one frees it.
+#[cfg(desktop)]
+#[command(async)]
+pub fn hold_toggle_key(app: AppState, key: String) -> Result<()> {
+    islands::hold_key(&app.handle, &key)
 }
 
 #[cfg(mobile)]
