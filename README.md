@@ -76,10 +76,15 @@ total while a window is open.
 
 | Situation | Undertone | With web view | Processor, of one core |
 | --- | --- | --- | --- |
-| Window open, paused | 20 MB | 165 MB | 0% |
-| Playing, Home page | 20 MB | 157 MB | 8% |
-| Playing, visualizer over the full page | 20 MB | 166 MB | 23% |
-| Playing in the notification area | 20 MB | 20 MB | under 1% |
+| Window open, paused | 10 MB | 127 MB | under 1% |
+| Playing, plain background | 13 MB | 135 MB | 3% |
+| Playing, cosmos or snow | 13 MB | 140 MB | 8% |
+| Playing, black hole | 13 MB | 138 MB | 14% |
+| Playing, visualizer over the full page | 13 MB | 159 MB | 13 to 43% |
+| Playing in the notification area | 13 MB | 13 MB | under 1% |
+
+Moving backgrounds also use the graphics chip. They pause when the window is out
+of sight. The Windows installer is 7 MB, the Android package 40 MB.
 
 The first picture appears about 0.6 seconds after starting. With 100,000 songs,
 searching or opening a sorted list takes 3 to 25 milliseconds. Far down a list
