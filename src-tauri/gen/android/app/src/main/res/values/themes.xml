@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.undertone" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Shown before the page is there, so it matches the page. -->
+        <item name="android:windowBackground">@color/base</item>
+        <item name="android:colorBackground">@color/base</item>
+    </style>
+</resources>

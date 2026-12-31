@@ -1,0 +1,108 @@
+# Undertone
+
+A small, fast music player for **Windows, Android and iPhone**. It plays your own
+files first, finds more online, recommends albums, and lets you choose the view
+behind it: a black hole, falling snow, the cosmos, or plain black.
+
+**[Website](https://alfurmerer.github.io/undertone)** ·
+**[Download](https://github.com/alfurmerer/undertone/releases/latest)**
+
+![The Home page in front of the cosmos background](site/img/cosmos.jpg)
+
+| | |
+| --- | --- |
+| ![Now Playing in front of a black hole](site/img/blackhole.jpg) | ![The library on pure black with rainbow accents](site/img/black.jpg) |
+
+## Install it
+
+| For | File in the [latest release](https://github.com/alfurmerer/undertone/releases/latest) | Then |
+| --- | --- | --- |
+| Windows 10, 11 | `Undertone-Windows.exe` | Run it. It is not signed, so Windows warns once: choose **More info › Run anyway** |
+| Android 8+ | `Undertone-Android.apk` | Open it on the phone and allow the installation |
+| iPhone, iOS 16.4+ | `Undertone-iPhone.ipa` | Sign it with your own Apple ID, for example with AltStore: [how](docs/phones.md#install-it-on-an-iphone) |
+
+Choose your music folder and press play. In the Windows app, <kbd>?</kbd> shows the
+keyboard shortcuts.
+
+Most sources work straight away. Jamendo, SoundCloud and YouTube Music need a key
+of your own: [docs/providers.md](docs/providers.md) explains how to get one.
+
+## What it does
+
+- **Plays** FLAC, WAV, MP3, AAC, ALAC, OGG Vorbis, Opus and AIFF, without gaps,
+  with crossfade, speed control, ReplayGain, device selection and a 10-band
+  equalizer whose frequencies you can move. The real format, bitrate, sample
+  rate and bit depth are always shown.
+- **Recommended** albums for nineteen genres, from album charts, open archives and
+  your own library. Some rows change every day, the others every week.
+- **Library** with folder watching, tag and cover editing, MusicBrainz lookup,
+  duplicate finder, favorites, history and statistics.
+- **Playlists** you order by dragging, smart playlists that fill themselves, and
+  import and export as M3U8 and XSPF.
+- **One search** across your files and every source you leave on. A song you play
+  from it is followed by similar songs, not by the next result.
+- **Downloads** only where the source allows them, with pause, resume, retry and
+  file name templates. Files are saved as offered and never converted.
+- **Backgrounds**: cosmos, stars, snow, black hole, rainbow, rain, sunset, ocean,
+  fireflies, synthwave, city lights, all black, the cover of the song, gradients,
+  and visualizers. Accents in any color, from the cover, or in all of them.
+- **Now Playing** with eight visualizers, timed lyrics and full screen.
+- **Mini player** made of glass, in four shapes (Windows).
+- **Private**: no account, ads or tracking. Local-only mode stops every
+  connection. English and Italian.
+
+## Build it
+
+You need [Rust](https://rustup.rs) 1.91 or newer with the MSVC build tools,
+[Node.js](https://nodejs.org) 22 or newer, and CMake for the Opus decoder.
+
+```
+npm install
+npm run tauri dev       run while developing
+npm run tauri build     make the Windows installer
+npm test                interface tests
+```
+
+Rust tests run with `cargo test` inside `src-tauri`. The installer ends up in
+`src-tauri/target/release/bundle/nsis`. [docs/phones.md](docs/phones.md) covers
+the phone apps, and [docs/architecture.md](docs/architecture.md) explains how the
+code fits together and how to add a source.
+
+## How light it is
+
+Measured on the release build, on one Windows 11 PC with a 240 Hz screen. Memory
+is private working set. The web view is part of Windows and makes up most of the
+total while a window is open.
+
+| Situation | Undertone | With web view | Processor, of one core |
+| --- | --- | --- | --- |
+| Window open, paused | 20 MB | 165 MB | 0% |
+| Playing, Home page | 20 MB | 157 MB | 8% |
+| Playing, visualizer over the full page | 20 MB | 166 MB | 23% |
+| Playing in the notification area | 20 MB | 20 MB | under 1% |
+
+The first picture appears about 0.6 seconds after starting. With 100,000 songs,
+searching or opening a sorted list takes 3 to 25 milliseconds. Far down a list
+sorted by genre, year or length it can take 145. Scrolling stays above 200 frames
+a second.
+
+## Known limits
+
+- Playback goes through the shared Windows mixer, so Windows may convert the
+  sample rate. Exclusive mode is not there yet.
+- SoundCloud, Jamendo and YouTube Music are written from their official
+  documentation but have not been tried with real keys.
+- Radio stations that only offer segmented HLS streams do not play.
+- The app does not update itself. The link at the bottom of the sidebar leads to
+  new versions.
+- The iPhone app is built and packed by GitHub but has not been tried on a real
+  iPhone yet.
+
+## Security
+
+Found a hole? Please report it privately, through **Security › Report a
+vulnerability** on GitHub, rather than in an open issue.
+
+## License
+
+[MIT](LICENSE). The typeface is Hanken Grotesk, under the SIL Open Font License.

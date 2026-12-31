@@ -1,0 +1,116 @@
+[package]
+name = "undertone"
+version = "0.2.0"
+description = "A lightweight desktop music player"
+edition = "2024"
+rust-version = "1.91"
+
+[lib]
+name = "undertone_lib"
+# The phone apps load the code as a library.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "undertone"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+# Shell
+tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
+tauri-plugin-opener = "2.7"
+
+# Audio
+symphonia = { version = "0.6", default-features = false, features = ["all-codecs", "all-formats", "all-meta", "opt-simd"] }
+symphonia-adapter-libopus = "0.3"
+cpal = "0.18"
+rubato = "5.2"
+rtrb = "0.4"
+realfft = "3.5"
+
+# Library
+rusqlite = { version = "0.44", features = ["bundled"] }
+lofty = "0.26"
+walkdir = "2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+
+# Networking
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "gzip", "http2", "charset", "query", "form"] }
+quick-xml = "0.43"
+
+# Plumbing
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "fs", "io-util", "macros"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+bytes = "1"
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.2"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+fastrand = "2"
+tempfile = "3"
+url = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-dialog = "2.9"
+keyring = "4.2"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-autostart = "2.7"
+notify = "9"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+souvlaki = "0.9"
+# The system's own encryption and certificates.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Android only offers its encryption to Java code.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "AVAudioSession", "AVAudioSessionTypes"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+hound = "3"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# DSP and image work are unusable at opt-level 0, so dependencies are always optimised.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"
+
+[lints.clippy]
+# Pairs of samples read well as they are.
+chunks_exact_to_as_chunks = "allow"
+# Counters that also name a position in the database or a list.
+explicit_counter_loop = "allow"
+needless_range_loop = "allow"

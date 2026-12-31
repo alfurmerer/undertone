@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Undertone</string>
+    <string name="main_activity_title">Undertone</string>
+    <string name="channel_playing">Now playing</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+</resources>

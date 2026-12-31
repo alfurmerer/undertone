@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undertone, a lightweight music player</title>
+<meta name="description" content="A free, open music player for Windows, Android and iPhone. Plays your own files first, finds more online, and changes its scenery to suit you.">
+<meta property="og:title" content="Undertone, a lightweight music player">
+<meta property="og:description" content="Free and open, for Windows, Android and iPhone.">
+<meta property="og:image" content="https://alfurmerer.github.io/undertone/img/cosmos.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url(font/hanken-grotesk.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --base: #0b1013; --panel: #131b1f; --line: #26333a; --text: #e9efef; --dim: #a3b1b4; --accent: #7fe0cd; --ink: #08201b;
+}
+body[data-scene=cosmos] { --base: #07060f; --panel: #12101f; --line: #2a2742; --accent: #b9a2ff; --ink: #150b33; }
+body[data-scene=blackhole] { --base: #070608; --panel: #15110f; --line: #33291f; --accent: #ffb067; --ink: #2a1403; }
+body[data-scene=snow] { --base: #0a1220; --panel: #121d30; --line: #27374f; --accent: #bcd8ff; --ink: #0b1b33; }
+body[data-scene=black] { --base: #000; --panel: #0b0c0d; --line: #242729; --accent: #ff9aa8; --ink: #2b070d; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--base); color: var(--text); font: 400 17px/1.6 "Hanken Grotesk", system-ui, sans-serif; transition: background-color .5s; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
+header { display: flex; align-items: center; gap: 1.5rem; padding-block: 1.25rem; }
+header a { color: var(--dim); text-decoration: none; font-weight: 600; }
+header a:hover { color: var(--text); }
+.brand { display: flex; align-items: center; gap: .6rem; margin-right: auto; color: var(--text); font-weight: 750; font-size: 1.15rem; letter-spacing: -.01em; }
+.brand img { width: 34px; height: 34px; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -.022em; line-height: 1.1; }
+h1 { font-size: clamp(2.5rem, 6.4vw, 4.6rem); font-weight: 780; max-width: 15ch; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 740; }
+h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+p { max-width: 62ch; text-wrap: pretty; }
+.dim { color: var(--dim); }
+.hero { padding-block: clamp(2.5rem, 7vw, 5.5rem) 2.5rem; }
+.hero > p { margin-top: 1.25rem; font-size: 1.2rem; color: var(--dim); max-width: 48ch; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 2rem; }
+.button { display: inline-flex; align-items: center; min-height: 3.1rem; padding: 0 1.6rem; border-radius: 99px; background: var(--accent); color: var(--ink); font-weight: 720; text-decoration: none; transition: background-color .5s, transform .15s; }
+.button:hover { transform: translateY(-1px); }
+.scenery { position: relative; }
+.frame { position: relative; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 40px 90px -40px #000; }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .55s; }
+.frame img.on { opacity: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 0 1.1rem; padding: 0; border: 0; }
+.chips legend { float: left; margin-right: .75rem; padding: 0; line-height: 2.5rem; color: var(--dim); }
+.chips button { min-height: 2.5rem; padding: 0 1.05rem; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--dim); font: inherit; font-weight: 620; font-size: .98rem; cursor: pointer; }
+.chips button:hover { color: var(--text); }
+.chips button[aria-pressed=true] { background: var(--panel); border-color: var(--accent); color: var(--text); }
+section { padding-block: clamp(3.5rem, 8vw, 6.5rem) 0; }
+.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; margin-top: 2rem; }
+.device { display: flex; flex-direction: column; padding: 1.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); transition: background-color .5s; }
+.device.yours { border-color: var(--accent); }
+.device ol { margin: 1rem 0 1.5rem; padding-left: 1.2rem; color: var(--dim); font-size: 1rem; }
+.device li + li { margin-top: .4rem; }
+.device li::marker { color: var(--accent); font-weight: 700; }
+.device .button { margin-top: auto; justify-content: center; }
+.device .needs { margin-top: .2rem; color: var(--dim); font-size: .95rem; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.split > * > p { margin-top: 1rem; color: var(--dim); }
+.phones { display: flex; justify-content: center; gap: 1.1rem; }
+.phones img { width: min(46%, 270px); height: auto; border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 30px 60px -30px #000; }
+.phones img + img { margin-top: 3rem; }
+.shot { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; display: block; }
+dl.does { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.9rem 2.5rem; margin-top: 2.2rem; }
+dl.does dt { font-weight: 720; }
+dl.does dd { margin: .25rem 0 0; color: var(--dim); font-size: 1rem; }
+footer { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin-top: clamp(4rem, 9vw, 7rem); padding-block: 1.75rem 2.5rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .98rem; }
+footer span { margin-right: auto; }
+@media (max-width: 760px) {
+  .split { grid-template-columns: 1fr; }
+  .split .phones { order: 2; }
+  header a:not(.brand):not(.keep) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, html { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body data-scene="cosmos">
+<header class="wrap">
+  <a class="brand" href="#top"><img src="icon.svg" alt="">Undertone</a>
+  <a href="#download">Download</a>
+  <a href="#does">What it does</a>
+  <a class="keep" href="https://github.com/alfurmerer/undertone">GitHub</a>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <h1>Your music, in front of a view you picked</h1>
+    <p>Undertone plays the songs you own and finds more online. It is small, free, has no account and shows no ads.</p>
+    <div class="get">
+      <a class="button" id="main-button" href="#download">Download</a>
+      <span class="dim" id="main-note">For Windows, Android and iPhone</span>
+    </div>
+  </div>
+
+  <div class="wrap scenery">
+    <fieldset class="chips">
+      <legend>Change the background</legend>
+      <button type="button" data-scene="cosmos" aria-pressed="true">Cosmos</button>
+      <button type="button" data-scene="blackhole" aria-pressed="false">Black hole</button>
+      <button type="button" data-scene="snow" aria-pressed="false">Snow</button>
+      <button type="button" data-scene="black" aria-pressed="false">All black, rainbow accents</button>
+    </fieldset>
+    <div class="frame">
+      <img class="on" data-scene="cosmos" src="img/cosmos.jpg" width="1440" height="960" alt="The Home page of Undertone in front of a purple star field">
+      <img data-scene="blackhole" src="img/blackhole.jpg" width="1440" height="960" loading="lazy" alt="Now Playing with a large cover beside a glowing black hole">
+      <img data-scene="snow" src="img/snow.jpg" width="1440" height="960" loading="lazy" alt="The album library with snow falling behind it">
+      <img data-scene="black" src="img/black.jpg" width="1440" height="960" loading="lazy" alt="The song list on pure black, with icons in all the colors of the rainbow">
+    </div>
+  </div>
+
+  <section class="wrap" id="download">
+    <h2>Download</h2>
+    <div class="devices">
+      <article class="device" data-os="windows">
+        <h3>Windows</h3>
+        <p class="needs">Windows 10 or 11, 64-bit</p>
+        <ol>
+          <li>Run the installer. It needs no administrator password.</li>
+          <li>Windows may say it does not know the publisher. Choose “More info”, then “Run anyway”.</li>
+          <li>Pick the folder your music is in.</li>
+        </ol>
+        <a class="button" href="https://github.com/alfurmerer/undertone/releases/latest/download/Undertone-Windows.exe">Get the installer</a>
+      </article>
+      <article class="device" data-os="android">
+        <h3>Android</h3>
+        <p class="needs">Android 8 or newer</p>
+        <ol>
+          <li>Open this page on the phone and download the app.</li>
+          <li>Open the file. Android asks once whether your browser may install apps.</li>
+          <li>In Undertone, tap “Look for music on this phone”.</li>
+        </ol>
+        <a class="button" href="https://github.com/alfurmerer/undertone/releases/latest/download/Undertone-Android.apk">Get the APK</a>
+      </article>
+      <article class="device" data-os="iphone">
+        <h3>iPhone</h3>
+        <p class="needs">iOS 16.4 or newer, and a computer</p>
+        <ol>
+          <li>Apple only runs apps that carry a signature, so you add your own. Install <a href="https://altstore.io">AltStore</a> or <a href="https://sideloadly.io">Sideloadly</a> on your computer.</li>
+          <li>Open the file with it and sign in with your Apple ID there. A free one works.</li>
+          <li>With a free Apple ID the signature lasts 7 days. AltStore renews it over Wi-Fi.</li>
+        </ol>
+        <a class="button" href="https://github.com/alfurmerer/undertone/releases/latest/download/Undertone-iPhone.ipa">Get the IPA</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap split">
+    <div class="phones">
+      <img src="img/phone-home.jpg" width="600" height="1333" loading="lazy" alt="The Home page on a phone">
+      <img src="img/phone-playing.jpg" width="600" height="1333" loading="lazy" alt="Now Playing on a phone, lit in the colors of the cover">
+    </div>
+    <div>
+      <h2>The same player in your pocket</h2>
+      <p>On a phone the pages move to the bottom, menus slide up and a tap plays. Music goes on with the screen off, and the lock screen has the buttons for it.</p>
+      <p>Backgrounds, playlists, search, recommendations and downloads all come along.</p>
+    </div>
+  </section>
+
+  <section class="wrap" id="does">
+    <h2>What it does</h2>
+    <dl class="does">
+      <div><dt>Plays nearly everything</dt><dd>FLAC, WAV, MP3, AAC, ALAC, Ogg Vorbis, Opus and AIFF, without gaps, with crossfade, equalizer and ReplayGain.</dd></div>
+      <div><dt>Recommends albums</dt><dd>Albums by genre from open sources and your own library. Some rows change every day, others every week.</dd></div>
+      <div><dt>Keeps the mood</dt><dd>Play one song from a search, and similar songs follow it.</dd></div>
+      <div><dt>Searches once</dt><dd>Your files, Internet Archive, Audius, podcasts and radio in one list. Any source can be turned off.</dd></div>
+      <div><dt>Downloads what is offered</dt><dd>Only where the source allows it, in the original format, never converted.</dd></div>
+      <div><dt>Floats on your desktop</dt><dd>A glass mini player for Windows in four shapes, with visualizers that follow the sound.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap split">
+    <div>
+      <h2>Fifteen backgrounds, and your own colors</h2>
+      <p>Cosmos, stars, snow, a black hole, rainbow, rain, sunset, ocean, fireflies, synthwave and city lights, besides the cover of the song, gradients, visualizers and plain black.</p>
+      <p>The accent can be any color, follow the cover, or walk through the whole rainbow.</p>
+    </div>
+    <img class="shot" src="img/picker.jpg" width="1440" height="960" loading="lazy" alt="The background picker with small previews of every scene">
+  </section>
+
+  <section class="wrap">
+    <h2>What you play stays with you</h2>
+    <p class="dim" style="margin-top:1rem">There is no account, no advertising and no tracking. The library, your history and your playlists live in a file on your device. With “Local only” turned on, Undertone makes no connections at all. The whole source code is <a href="https://github.com/alfurmerer/undertone">open to read</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Undertone is free under the MIT license.</span>
+  <a href="https://github.com/alfurmerer/undertone/releases">All versions</a>
+  <a href="https://github.com/alfurmerer/undertone/issues">Report a problem</a>
+</footer>
+
+<script>
+  const show = (scene) => {
+    document.body.dataset.scene = scene;
+    document.querySelectorAll(".frame img").forEach((x) => x.classList.toggle("on", x.dataset.scene === scene));
+    document.querySelectorAll(".chips button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.scene === scene));
+  };
+  document.querySelectorAll(".chips button").forEach((x) => x.addEventListener("click", () => show(x.dataset.scene)));
+
+  const agent = navigator.userAgent;
+  const os = /Android/.test(agent) ? "android" : /iPhone|iPad/.test(agent) ? "iphone" : /Windows/.test(agent) ? "windows" : null;
+  const card = os && document.querySelector(`[data-os=${os}]`);
+  if (card) {
+    card.classList.add("yours");
+    const name = card.querySelector("h3").textContent;
+    const button = document.getElementById("main-button");
+    button.textContent = `Download for ${name}`;
+    // An iPhone needs the steps first.
+    if (os !== "iphone") button.href = card.querySelector(".button").href;
+    document.getElementById("main-note").innerHTML = 'Also for <a href="#download">' + [...document.querySelectorAll(".device h3")].map((x) => x.textContent).filter((x) => x !== name).join(" and ") + "</a>";
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+release/
+*.log
+
+# Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Made new for every iPhone build, on a Mac
+src-tauri/gen/apple/
+
+# Signing keys never belong in here
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+keystore.properties
